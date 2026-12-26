@@ -5,38 +5,38 @@
       "id": "starter",
       "name": "Starter",
       "description": "A small, affordable server for friends and light builds.",
-      "price": 0,
+      "price": 2,
       "available": true,
       "resources": { "ram": 4, "storage": 20 },
-      "limits": { "ram": 8, "storage": 40 }
+      "limits": { "ram": 4, "storage": 20  }
     },
     {
       "id": "standard",
       "name": "Standard",
       "description": "The balanced choice for most communities and survival worlds.",
-      "price": 0,
+      "price": 5,
       "available": true,
-      "resources": { "ram": 8, "storage": 40 },
-      "limits": { "ram": 16, "storage": 80 }
+      "resources": { "ram": 6, "storage": 25 },
+      "limits": { "ram": 6, "storage": 25 }
     },
     {
       "id": "premium",
       "name": "Premium",
       "description": "Extra headroom for larger communities, modpacks and events.",
-      "price": 0,
+      "price": 7,
       "available": true,
-      "resources": { "ram": 16, "storage": 80 },
-      "limits": { "ram": 32, "storage": 160 }
+      "resources": { "ram": 16, "storage": 40 },
+      "limits": { "ram": 16, "storage": 40 }
     },
     {
       "id": "custom",
       "name": "Custom Server",
       "description": "Build your own server from scratch within the global resource limits.",
-      "price": 0,
+      "price": 3,
       "available": true,
       "custom": true,
       "resources": { "ram": 2, "storage": 20 },
-      "limits": { "ram": 32, "storage": 200 }
+      "limits": { "ram": 16, "storage": 50 }
     }
   ]
 }
