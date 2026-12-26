@@ -26,10 +26,10 @@
     "storage": {
       "label": "Storage",
       "unit": "GB",
-      "min": 0,
-      "max": 0,
-      "step": 0,
-      "pricePerExtraStep": 0
+      "min": 2,
+      "max": 50,
+      "step": 5,
+      "pricePerExtraStep": 4
     }
   },
   "nickname": {
