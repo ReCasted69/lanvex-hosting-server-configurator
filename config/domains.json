@@ -6,7 +6,7 @@
       "id": "lanvex-free",
       "name": "LANVEX Free",
       "description": "A free nickname-based address on LANVEX.",
-      "baseDomain": "lanvex.ru",
+      "baseDomain": "lancsmp.ru",
       "tier": "free",
       "price": 0,
       "available": true
@@ -15,9 +15,9 @@
       "id": "lanvex-plus",
       "name": "LANVEX Plus",
       "description": "A paid nickname-based address on a premium domain.",
-      "baseDomain": "lancsmp.ru",
+      "baseDomain": "lanvex.ru",
       "tier": "paid",
-      "price": 0,
+      "price": 1,
       "available": true
     }
   ],
@@ -25,7 +25,7 @@
     "enabled": true,
     "name": "Custom domain",
     "description": "Use your own domain with a CNAME record pointing to your LANVEX nickname address.",
-    "price": 0,
+    "price": 3,
     "available": true
   }
 }
