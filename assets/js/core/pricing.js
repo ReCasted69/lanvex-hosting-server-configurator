@@ -2,7 +2,7 @@
 import { catalog } from './data.js';
 import { effectiveResourceRange } from './validation.js';
 
-// state: { plan, resources:{ram,storage}, domain:{kind,id,domain}, addons:[] }
+// state: { plan, resources:{ram}, domain:{kind,id,domain}, addons:[] }
 // Returns { lines:[{label, amount}], total }.
 function computePriceBreakdown(state, catalogData) {
   const { settings } = catalogData;
@@ -17,7 +17,7 @@ function computePriceBreakdown(state, catalogData) {
   lines.push({ label: `${plan.name} plan`, amount: plan.price });
 
   if (settings.resources.customSelection) {
-    for (const key of ['ram', 'storage']) {
+    for (const key of ['ram']) {
       const range = effectiveResourceRange(plan, settings, key);
       const value = state.resources[key];
       const extraSteps = (value - plan.resources[key]) / range.step;

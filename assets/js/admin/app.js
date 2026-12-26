@@ -3,7 +3,7 @@ import { loadCatalog, catalog } from '../core/data.js';
 import { decodeConfiguration, extractEncoded, buildConfiguratorShareUrl } from '../core/codec.js';
 import { validateConfiguration, resolveDomainInfo } from '../core/validation.js';
 import { computePriceBreakdown } from '../core/pricing.js';
-import { formatPrice, formatPeriod, buildSummaryText, buildAdminJson } from '../core/format.js';
+import { formatPrice, formatPeriod, buildSummaryText, buildAdminJson, buildPaymentUrl } from '../core/format.js';
 import { copyText } from '../core/clipboard.js';
 import { icon, el, clear, initChrome, setBranding } from '../core/ui.js';
 
@@ -214,7 +214,7 @@ function buildDetails(normalized) {
   const plan = plansById[normalized.plan];
   const core = coresById[normalized.core];
   const version = versionsById[normalized.minecraft_version];
-  const domainInfo = resolveDomainInfo(normalized, catalogData, normalized.nickname);
+  const domainInfo = resolveDomainInfo(normalized, catalogData);
 
   const cell = (label, value, sub, mono) => el('div', { class: 'data-cell' + (mono ? ' mono' : '') }, [
     el('div', { class: 'label', text: label }),
@@ -224,11 +224,11 @@ function buildDetails(normalized) {
 
   const grid = el('div', { class: 'data-grid' }, [
     cell('Nickname', normalized.nickname),
+    cell('Subdomain', normalized.subdomain || '—'),
     cell('Plan', plan ? plan.name : normalized.plan, plan ? `Base: ${fmt(plan.price)}` : 'Not in catalog'),
     cell('Core', core ? core.name : normalized.core),
     cell('Minecraft version', version ? (version.label || version.id) : normalized.minecraft_version),
-    cell('RAM', `${normalized.resources.ram} ${settings.resources.ram.unit}`),
-    cell('Storage', `${normalized.resources.storage} ${settings.resources.storage.unit}`)
+    cell('RAM', `${normalized.resources.ram} ${settings.resources.ram.unit}`)
   ]);
 
   let domainValue;
@@ -245,6 +245,7 @@ function buildDetails(normalized) {
 
   const addonNames = normalized.addons.map((id) => { const a = addonsById[id]; return a ? a.name : id; });
   grid.appendChild(cell('Add-ons', addonNames.length ? addonNames.join(', ') : 'none'));
+  grid.appendChild(cell('Terms accepted', normalized.tos_accepted ? 'Yes' : 'No'));
 
   return el('div', { class: 'admin-card glass-card' }, [
     el('div', { class: 'summary-title' }, [icon('server'), 'Request details']),
@@ -286,6 +287,15 @@ function buildActions(normalized, status) {
     const summaryText = buildSummaryText(normalized, catalogData, breakdown);
     const copySummaryBtn = el('button', { class: 'btn btn-glass', onclick: () => doCopy(copySummaryBtn, summaryText, 'Copy summary') }, [icon('copy'), 'Copy readable summary']);
     actions.appendChild(copySummaryBtn);
+
+    const plan = catalog.plansById(catalogData)[normalized.plan];
+    const domainInfo = resolveDomainInfo(normalized, catalogData);
+    const paymentNote = `${normalized.nickname} — ${plan ? plan.name : normalized.plan}${domainInfo.hostname ? ' — ' + domainInfo.hostname : ''}`;
+    const paymentUrl = buildPaymentUrl(settings, breakdown.total, paymentNote);
+    if (paymentUrl) {
+      const copyPaymentBtn = el('button', { class: 'btn btn-glass', onclick: () => doCopy(copyPaymentBtn, paymentUrl, 'Copy payment link') }, [icon('copy'), 'Copy payment link']);
+      actions.appendChild(copyPaymentBtn);
+    }
 
     const openLink = buildConfiguratorShareUrl(normalized);
     actions.appendChild(el('a', { class: 'btn btn-glass', href: openLink, target: '_blank', rel: 'noopener noreferrer' }, [icon('external'), 'Open in configurator']));

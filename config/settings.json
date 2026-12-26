@@ -22,24 +22,34 @@
       "max": 16,
       "step": 1,
       "pricePerExtraStep": 2
-    },
-    "storage": {
-      "label": "Storage",
-      "unit": "GB",
-      "min": 2,
-      "max": 50,
-      "step": 5,
-      "pricePerExtraStep": 4
     }
   },
   "nickname": {
     "label": "Minecraft nickname",
-    "hint": "3–16 characters: letters, digits and underscores. Used to build your server address.",
+    "hint": "3–16 characters: letters, digits and underscores.",
     "min": 3,
     "max": 16
+  },
+  "subdomain": {
+    "label": "Server subdomain",
+    "hint": "Letters, digits and hyphens. This forms the start of your server address.",
+    "max": 63
   },
   "configurator": {
     "title": "Configure your Minecraft server",
     "subtitle": "Choose a plan, pick your core and version, tune your resources, then send the finished configuration to a LANVEX administrator."
+  },
+  "terms": {
+    "url": "https://public.lancsmp.ru/docs/hosting_tos",
+    "label": "I have read and agree to the Terms of Service."
+  },
+  "payment": {
+    "enabled": true,
+    "provider": "Revolut",
+    "url": "https://revolut.me/lanvex_studios",
+    "currency": "EUR",
+    "amountInMinorUnits": true,
+    "note": "LANVEX server request",
+    "message": "Pay only after the admin approved your configuration."
   }
 }

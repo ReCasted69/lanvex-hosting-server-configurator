@@ -26,17 +26,17 @@ function buildSummaryText(normalized, catalogData, breakdown) {
 
   const plan = plansById[normalized.plan];
   const core = coresById[normalized.core];
-  const domainInfo = resolveDomainInfo(normalized, catalogData, normalized.nickname);
+  const domainInfo = resolveDomainInfo(normalized, catalogData);
 
   const lines = [];
   lines.push(`${settings.hostingName} — Server request`);
   lines.push('');
   lines.push('Nickname: ' + normalized.nickname);
+  lines.push('Subdomain: ' + (normalized.subdomain || '-'));
   lines.push('Plan: ' + (plan ? plan.name : normalized.plan));
   lines.push('Core: ' + (core ? core.name : normalized.core));
   lines.push('Minecraft version: ' + normalized.minecraft_version);
   lines.push(`RAM: ${normalized.resources.ram} ${settings.resources.ram.unit}`);
-  lines.push(`Storage: ${normalized.resources.storage} ${settings.resources.storage.unit}`);
 
   if (normalized.domain.kind === 'preset') {
     const preset = presetsById[normalized.domain.id];
@@ -73,4 +73,22 @@ function buildAdminJson(normalized) {
   return JSON.stringify(normalized, null, 2);
 }
 
-export { formatPrice, formatPeriod, formatResource, buildSummaryText, buildAdminJson };
+// Builds a payment URL from the configured provider template.
+// Returns null when payments are disabled or unconfigured.
+function buildPaymentUrl(settings, amount, note) {
+  const p = settings.payment;
+  if (!p || !p.enabled || typeof p.url !== 'string' || !p.url) return null;
+  const params = new URLSearchParams();
+  if (typeof p.currency === 'string' && p.currency) params.set('currency', p.currency);
+  if (typeof amount === 'number' && Number.isFinite(amount)) {
+    const value = p.amountInMinorUnits ? Math.round(amount * 100) : Math.round(amount * 100) / 100;
+    params.set('amount', String(value));
+  }
+  const fullNote = [p.note, note].filter(Boolean).join(' — ');
+  if (fullNote) params.set('note', fullNote);
+  const qs = params.toString();
+  if (!qs) return p.url;
+  return `${p.url}${p.url.includes('?') ? '&' : '?'}${qs}`;
+}
+
+export { formatPrice, formatPeriod, formatResource, buildSummaryText, buildAdminJson, buildPaymentUrl };

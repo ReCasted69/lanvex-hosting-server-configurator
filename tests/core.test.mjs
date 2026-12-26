@@ -8,28 +8,40 @@ import {
 } from '../assets/js/core/codec.js';
 import {
   validateNickname,
+  validateSubdomain,
   validateConfiguration
 } from '../assets/js/core/validation.js';
 import { computePriceBreakdown } from '../assets/js/core/pricing.js';
+import { buildPaymentUrl } from '../assets/js/core/format.js';
 
 const settings = {
   hostingName: 'LANVEX Hosting',
-  currency: { code: 'RUB', symbol: '₽', locale: 'en-US' },
+  currency: { code: 'EUR', symbol: '€', locale: 'en-US' },
   billingPeriod: 'month',
   resources: {
     customSelection: true,
-    ram: { label: 'RAM', unit: 'GB', min: 2, max: 32, step: 1, pricePerExtraStep: 10 },
-    storage: { label: 'Storage', unit: 'GB', min: 20, max: 200, step: 10, pricePerExtraStep: 5 }
+    ram: { label: 'RAM', unit: 'GB', min: 2, max: 32, step: 1, pricePerExtraStep: 10 }
   },
   nickname: { label: 'Minecraft nickname', min: 3, max: 16 },
+  subdomain: { label: 'Server subdomain', max: 63 },
+  terms: { url: 'https://example.com/tos', label: 'I agree' },
+  payment: {
+    enabled: true,
+    provider: 'Revolut',
+    url: 'https://revolut.me/lanvex_studios',
+    currency: 'EUR',
+    amountInMinorUnits: true,
+    note: 'LANVEX server request',
+    message: 'Pay only after the admin approved your configuration.'
+  },
   configurator: { title: 'Configure', subtitle: '' },
   maintenance: { enabled: false }
 };
 
 const plans = {
   plans: [
-    { id: 'starter', name: 'Starter', description: '', price: 100, available: true, resources: { ram: 4, storage: 20 }, limits: { ram: 8, storage: 40 } },
-    { id: 'premium', name: 'Premium', description: '', price: 300, available: false, resources: { ram: 16, storage: 80 }, limits: { ram: 32, storage: 160 } }
+    { id: 'starter', name: 'Starter', description: '', price: 100, available: true, resources: { ram: 4 }, limits: { ram: 8 } },
+    { id: 'premium', name: 'Premium', description: '', price: 300, available: false, resources: { ram: 16 }, limits: { ram: 32 } }
   ]
 };
 
@@ -56,12 +68,14 @@ function validPayload() {
   return {
     schema_version: 1,
     nickname: 'Steve',
+    subdomain: 'steve',
     plan: 'starter',
     core: 'paper',
     minecraft_version: '1.21.11',
-    resources: { ram: 4, storage: 20 },
+    resources: { ram: 4 },
     domain: { kind: 'preset', id: 'free' },
-    addons: ['backup']
+    addons: ['backup'],
+    tos_accepted: true
   };
 }
 
@@ -94,23 +108,59 @@ test('nickname: uses settings min/max and validates the DNS label', () => {
   assert.equal(validateNickname('toolongnickname', { ...settings, nickname: { min: 3, max: 6 } }).valid, false);
 });
 
-test('validation: a valid payload validates and trims the nickname', () => {
+test('subdomain: accepts any valid DNS label and rejects invalid names', () => {
+  assert.equal(validateSubdomain('my-server', settings).valid, true);
+  assert.equal(validateSubdomain('  My-Server  ', settings).value, 'my-server');
+  assert.equal(validateSubdomain('Server01', settings).value, 'server01');
+  assert.equal(validateSubdomain('', settings).valid, false);
+  assert.equal(validateSubdomain('-bad', settings).valid, false);
+  assert.equal(validateSubdomain('bad-', settings).valid, false);
+  assert.equal(validateSubdomain('bad_name', settings).valid, false);
+  assert.equal(validateSubdomain('a'.repeat(64), settings).valid, false);
+});
+
+test('validation: a valid payload validates, trims nickname and keeps subdomain', () => {
   const payload = { ...validPayload(), nickname: '  Steve  ' };
   const res = validateConfiguration(payload, catalogData);
   assert.equal(res.status, 'valid');
   assert.equal(res.normalized.nickname, 'Steve');
+  assert.equal(res.normalized.subdomain, 'steve');
+  assert.equal(res.normalized.tos_accepted, true);
+});
+
+test('validation: legacy payload without subdomain derives it from nickname', () => {
+  const payload = validPayload();
+  delete payload.subdomain;
+  delete payload.tos_accepted;
+  const res = validateConfiguration(payload, catalogData);
+  assert.equal(res.status, 'valid');
+  assert.equal(res.normalized.subdomain, 'steve');
+  assert.equal(res.normalized.tos_accepted, false);
+});
+
+test('validation: invalid subdomain is rejected', () => {
+  const payload = { ...validPayload(), subdomain: 'bad_name!' };
+  const res = validateConfiguration(payload, catalogData);
+  assert.equal(res.status, 'invalid');
 });
 
 test('validation: unavailable plan is reported as outdated', () => {
-  const payload = { ...validPayload(), plan: 'premium', resources: { ram: 16, storage: 80 } };
+  const payload = { ...validPayload(), plan: 'premium', resources: { ram: 16 } };
   const res = validateConfiguration(payload, catalogData);
   assert.equal(res.status, 'outdated');
 });
 
 test('validation: out-of-range resources are invalid', () => {
-  const payload = { ...validPayload(), resources: { ram: 99, storage: 20 } };
+  const payload = { ...validPayload(), resources: { ram: 99 } };
   const res = validateConfiguration(payload, catalogData);
   assert.equal(res.status, 'invalid');
+});
+
+test('validation: legacy storage field is tolerated and ignored', () => {
+  const payload = { ...validPayload(), resources: { ram: 4, storage: 20 } };
+  const res = validateConfiguration(payload, catalogData);
+  assert.equal(res.status, 'valid');
+  assert.deepEqual(res.normalized.resources, { ram: 4 });
 });
 
 test('validation: unknown fields are rejected', () => {
@@ -123,14 +173,36 @@ test('pricing: totals plan + extra resources + addons', () => {
   const normalized = {
     schema_version: 1,
     nickname: 'Steve',
+    subdomain: 'steve',
     plan: 'starter',
     core: 'paper',
     minecraft_version: '1.21.11',
-    resources: { ram: 6, storage: 20 },
+    resources: { ram: 6 },
     domain: { kind: 'preset', id: 'free' },
-    addons: ['backup']
+    addons: ['backup'],
+    tos_accepted: true
   };
   const breakdown = computePriceBreakdown(normalized, catalogData);
   // 100 base + 2 extra RAM steps * 10 + 20 addon = 140
   assert.equal(breakdown.total, 140);
+});
+
+test('payment: builds a Revolut link with amount (minor units) and note', () => {
+  const url = buildPaymentUrl(settings, 7, 'Steve — Starter');
+  assert.ok(url.startsWith('https://revolut.me/lanvex_studios?'));
+  const params = new URL(url).searchParams;
+  assert.equal(params.get('currency'), 'EUR');
+  assert.equal(params.get('amount'), '700');
+  assert.equal(params.get('note'), 'LANVEX server request — Steve — Starter');
+});
+
+test('payment: supports major-unit amounts when amountInMinorUnits is false', () => {
+  const major = { ...settings, payment: { ...settings.payment, amountInMinorUnits: false } };
+  const url = buildPaymentUrl(major, 7.5, 'x');
+  assert.equal(new URL(url).searchParams.get('amount'), '7.5');
+});
+
+test('payment: returns null when disabled', () => {
+  const disabled = { ...settings, payment: { ...settings.payment, enabled: false } };
+  assert.equal(buildPaymentUrl(disabled, 7, 'x'), null);
 });

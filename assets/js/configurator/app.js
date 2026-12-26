@@ -2,15 +2,15 @@
 import { loadCatalog, catalog } from '../core/data.js';
 import {
   SHARE_SCHEMA_VERSION, decodeConfiguration, extractEncoded,
-  buildConfiguratorShareUrl
+  buildConfiguratorShareUrl, buildAdminUrl
 } from '../core/codec.js';
 import {
-  validateNickname, computeDnsLabel, validateCustomDomainInput,
+  validateNickname, computeDnsLabel, validateSubdomain, validateCustomDomainInput,
   effectiveResourceRange, resourceWithinRange, validateConfiguration,
   resolveDomainInfo
 } from '../core/validation.js';
 import { computePriceBreakdown } from '../core/pricing.js';
-import { formatPrice, formatPeriod, buildSummaryText } from '../core/format.js';
+import { formatPrice, formatPeriod, buildSummaryText, buildPaymentUrl } from '../core/format.js';
 import { copyText } from '../core/clipboard.js';
 import { icon, el, clear, initChrome, setBranding } from '../core/ui.js';
 
@@ -21,7 +21,8 @@ const STEPS = [
   { id: 'resources', label: 'Resources', icon: 'memory' },
   { id: 'domain', label: 'Domain', icon: 'globe' },
   { id: 'addons', label: 'Add-ons', icon: 'package' },
-  { id: 'review', label: 'Review', icon: 'check' }
+  { id: 'review', label: 'Review', icon: 'check' },
+  { id: 'terms', label: 'Terms', icon: 'shield' }
 ];
 
 let catalogData = null;
@@ -33,13 +34,14 @@ let banner = null;
 
 const state = {
   nickname: '',
+  subdomain: '',
   plan: null,
   core: null,
   version: null,
   ram: 0,
-  storage: 0,
   domain: { kind: null, id: null, domain: '' },
-  addons: []
+  addons: [],
+  tosAccepted: false
 };
 
 const DRAFT_KEY = 'lanvex-configurator-draft';
@@ -60,6 +62,11 @@ const nickCheck = () => validateNickname(state.nickname, settings);
 const dnsLabel = () => {
   const d = computeDnsLabel(state.nickname);
   return d.valid ? d.label : '';
+};
+// The effective subdomain: a user-entered valid value, else the nickname-derived label.
+const subdomainValue = () => {
+  const s = validateSubdomain(state.subdomain, settings);
+  return s.valid ? s.value : dnsLabel();
 };
 
 // ---- helpers ----
@@ -87,13 +94,14 @@ function saveDraft() {
   try {
     localStorage.setItem(DRAFT_KEY, JSON.stringify({
       nickname: state.nickname,
+      subdomain: state.subdomain,
       plan: state.plan,
       core: state.core,
       version: state.version,
       ram: state.ram,
-      storage: state.storage,
       domain: { kind: state.domain.kind, id: state.domain.id, domain: state.domain.domain },
-      addons: [...state.addons]
+      addons: [...state.addons],
+      tosAccepted: state.tosAccepted
     }));
   } catch (e) { /* storage unavailable or full; ignore */ }
 }
@@ -116,9 +124,8 @@ function sanitizeDraft(raw) {
   }
   const plan = planObj();
   state.ram = plan ? plan.resources.ram : 0;
-  state.storage = plan ? plan.resources.storage : 0;
   if (plan && Number.isInteger(d.ram)) { state.ram = d.ram; clampResource('ram', d.ram); }
-  if (plan && Number.isInteger(d.storage)) { state.storage = d.storage; clampResource('storage', d.storage); }
+  state.subdomain = typeof d.subdomain === 'string' ? d.subdomain : '';
   state.domain = { kind: null, id: null, domain: '' };
   if (d.domain && d.domain.kind === 'preset') {
     const preset = typeof d.domain.id === 'string' ? presetsById()[d.domain.id] : null;
@@ -129,6 +136,7 @@ function sanitizeDraft(raw) {
   state.addons = Array.isArray(d.addons)
     ? d.addons.filter((id) => { const a = addonsById()[id]; return a && a.available; })
     : [];
+  state.tosAccepted = d.tosAccepted === true;
 }
 
 function loadDraft() {
@@ -169,12 +177,12 @@ function stepValid(i) {
     case 3: {
       const p = planObj();
       if (!p || !p.available) return false;
-      return resourceWithinRange(p, settings, 'ram', state.ram).valid
-        && resourceWithinRange(p, settings, 'storage', state.storage).valid;
+      return resourceWithinRange(p, settings, 'ram', state.ram).valid;
     }
     case 4: return domainValid();
     case 5: return state.addons.every((id) => addonsById()[id] && addonsById()[id].available);
     case 6: return [0, 1, 2, 3, 4, 5].every(stepValid);
+    case 7: return stepValid(6) && state.tosAccepted;
     default: return false;
   }
 }
@@ -300,10 +308,11 @@ const STEP_HEADINGS = {
   plan: ['Choose your plan', 'Start with a plan and your Minecraft nickname.'],
   core: ['Choose your server core', 'Select the server software that will run your world.'],
   version: ['Choose a Minecraft version', 'Pick the version supported by your selected core.'],
-  resources: ['Configure resources', 'Adjust RAM and storage within your plan\u2019s limits.'],
-  domain: ['Choose your server address', 'Pick a free or paid address, or use your own domain.'],
+  resources: ['Configure resources', 'Adjust RAM within your plan\u2019s limits.'],
+  domain: ['Choose your server address', 'Pick your subdomain, then a free or paid address, or use your own domain.'],
   addons: ['Select add-ons', 'Optional extras you can add to your server.'],
-  review: ['Review your configuration', 'Check everything, then generate your shareable configuration link.']
+  review: ['Review your configuration', 'Check everything before you accept the terms.'],
+  terms: ['Terms of Service', 'Read the terms and accept them to generate your configuration link.']
 };
 
 function buildStepBody(i) {
@@ -323,6 +332,7 @@ function buildStepBody(i) {
     case 4: body.appendChild(stepDomain()); break;
     case 5: body.appendChild(stepAddons()); break;
     case 6: body.appendChild(stepReview()); break;
+    case 7: body.appendChild(stepTerms()); break;
   }
   wrap.appendChild(body);
   wrap.appendChild(buildNav(i));
@@ -340,6 +350,7 @@ function buildNav(i) {
   if (i === STEPS.length - 1) {
     next = el('button', {
       class: 'btn btn-accent',
+      id: 'generateBtn',
       disabled: !stepValid(i),
       onclick: generate
     }, [icon('link'), 'Generate configuration link']);
@@ -426,8 +437,7 @@ function stepPlan() {
       el('span', { class: 'option-title', text: plan.name }),
       el('span', { class: 'option-desc', text: plan.description || '' }),
       el('span', { class: 'option-meta' }, [
-        el('span', { class: 'chip', text: `${plan.resources.ram} GB RAM` }),
-        el('span', { class: 'chip', text: `${plan.resources.storage} GB storage` })
+        el('span', { class: 'chip', text: `${plan.resources.ram} GB RAM` })
       ])
     ]);
     grid.appendChild(card);
@@ -443,7 +453,6 @@ function selectPlan(id) {
   if (state.plan !== id) {
     state.plan = id;
     state.ram = plan.resources.ram;
-    state.storage = plan.resources.storage;
   }
   markChanged();
   render();
@@ -554,14 +563,13 @@ function stepResources() {
       icon('memory'),
       el('div', {}, [
         el('div', { class: 'notice-title', text: 'Fixed resources' }),
-        el('div', { class: 'notice-text', text: `${plan.name} includes ${plan.resources.ram} GB RAM and ${plan.resources.storage} GB storage.` })
+        el('div', { class: 'notice-text', text: `${plan.name} includes ${plan.resources.ram} GB RAM.` })
       ])
     ]));
     return wrap;
   }
 
   wrap.appendChild(buildResourceBlock('ram'));
-  wrap.appendChild(buildResourceBlock('storage'));
   return wrap;
 }
 
@@ -632,26 +640,56 @@ function buildResourceBlock(key) {
 }
 
 // ---- Step 4: domain ----
+function buildSubdomainField() {
+  const check = validateSubdomain(state.subdomain, settings);
+  const showErr = state.subdomain !== '' && !check.valid;
+  const input = el('input', {
+    class: 'input' + (showErr ? ' has-error' : ''),
+    id: 'subdomainInput',
+    type: 'text',
+    placeholder: dnsLabel() || 'your-server',
+    value: state.subdomain,
+    spellcheck: 'false',
+    autocomplete: 'off',
+    'aria-label': (settings.subdomain && settings.subdomain.label) || 'Server subdomain'
+  });
+  input.addEventListener('input', (e) => {
+    state.subdomain = e.target.value.trimStart();
+    banner = null;
+    markChanged();
+    const c = validateSubdomain(state.subdomain, settings);
+    const errEl = document.getElementById('subdomainError');
+    if (errEl) {
+      errEl.textContent = (state.subdomain && !c.valid) ? c.message : '';
+      e.target.classList.toggle('has-error', state.subdomain !== '' && !c.valid);
+    }
+    renderSummary();
+  });
+  input.addEventListener('change', () => {
+    state.subdomain = state.subdomain.trim();
+    render();
+  });
+
+  return el('div', { class: 'field', style: 'margin-bottom:1.25rem;' }, [
+    el('label', { class: 'field-label', for: 'subdomainInput', text: (settings.subdomain && settings.subdomain.label) || 'Server subdomain' }),
+    el('div', { class: 'input-with-icon' }, [icon('globe'), input]),
+    el('div', { class: 'field-hint', text: (settings.subdomain && settings.subdomain.hint) || 'Letters, digits and hyphens.' }),
+    el('div', { class: 'field-error', id: 'subdomainError', text: showErr ? check.message : '' })
+  ]);
+}
+
 function stepDomain() {
   const wrap = el('div', {});
-  const label = dnsLabel();
+  const label = subdomainValue();
 
-  if (label) {
-    wrap.appendChild(el('div', { class: 'notice notice-info', style: 'margin-bottom:1rem;' }, [
-      icon('user'),
-      el('div', {}, [
-        el('div', { class: 'notice-title', text: 'Your server label' }),
-        el('div', { class: 'notice-text', text: `Based on your nickname, your server label is "${label}".` })
-      ])
-    ]));
-  }
+  wrap.appendChild(buildSubdomainField());
 
   const grid = el('div', { class: 'option-grid' });
 
   for (const preset of catalogData.domains.presets) {
     const selected = state.domain.kind === 'preset' && state.domain.id === preset.id;
     const disabled = !preset.available;
-    const hostname = label ? `${label}.${preset.baseDomain}` : `<nickname>.${preset.baseDomain}`;
+    const hostname = label ? `${label}.${preset.baseDomain}` : `<subdomain>.${preset.baseDomain}`;
     const tierBadge = preset.tier === 'free'
       ? el('span', { class: 'badge badge-free', text: 'Free' })
       : el('span', { class: 'badge badge-paid', text: 'Paid' });
@@ -713,7 +751,7 @@ function stepDomain() {
 function buildCustomDomainInput() {
   const check = validateCustomDomainInput(state.domain.domain);
   const showErr = state.domain.domain !== '' && !check.valid;
-  const label = dnsLabel();
+  const label = subdomainValue();
   const primary = catalog.primaryFreeDomain(catalogData);
 
   const previewText = (c) => {
@@ -835,7 +873,7 @@ function stepReview() {
   const core = coreObj();
   const version = versionObj();
   const breakdown = computePriceBreakdown(buildPayload(), catalogData);
-  const domainInfo = resolveDomainInfo(buildPayload(), catalogData, state.nickname);
+  const domainInfo = resolveDomainInfo(buildPayload(), catalogData);
 
   const section = (title, editStep, content) => el('div', { class: 'review-section' }, [
     el('div', { class: 'review-section-head' }, [
@@ -848,7 +886,8 @@ function stepReview() {
   const line = (k, v) => el('div', { class: 'line' }, [el('span', { class: 'k', text: k }), el('span', { class: 'v', text: v })]);
 
   wrap.appendChild(section('Owner', 0, el('div', { class: 'review-lines' }, [
-    line('Minecraft nickname', state.nickname)
+    line('Minecraft nickname', state.nickname),
+    line('Subdomain', subdomainValue() || '—')
   ])));
 
   wrap.appendChild(section('Plan', 0, el('div', { class: 'review-lines' }, [
@@ -862,8 +901,7 @@ function stepReview() {
   ])));
 
   wrap.appendChild(section('Resources', 3, el('div', { class: 'review-lines' }, [
-    line('RAM', `${state.ram} ${settings.resources.ram.unit}`),
-    line('Storage', `${state.storage} ${settings.resources.storage.unit}`)
+    line('RAM', `${state.ram} ${settings.resources.ram.unit}`)
   ])));
 
   let domainLines;
@@ -898,24 +936,78 @@ function stepReview() {
   return wrap;
 }
 
+// ---- Step 7: terms ----
+function stepTerms() {
+  const wrap = el('div', {});
+  const termsUrl = (settings.terms && settings.terms.url) || '';
+  const termsLabel = (settings.terms && settings.terms.label) || 'I have read and agree to the Terms of Service.';
+
+  if (termsUrl) {
+    wrap.appendChild(el('div', { class: 'tos-frame-wrap' }, [
+      el('iframe', {
+        class: 'tos-frame',
+        src: termsUrl,
+        title: 'Terms of Service',
+        loading: 'lazy'
+      })
+    ]));
+    wrap.appendChild(el('div', { class: 'tos-open' }, [
+      el('a', { class: 'edit-link', href: termsUrl, target: '_blank', rel: 'noopener noreferrer' }, [
+        icon('external'), 'Open Terms of Service in a new tab'
+      ])
+    ]));
+  } else {
+    wrap.appendChild(el('div', { class: 'notice notice-warning' }, [
+      icon('alert-triangle'),
+      el('div', {}, [
+        el('div', { class: 'notice-title', text: 'Terms of Service unavailable' }),
+        el('div', { class: 'notice-text', text: 'The Terms of Service link is not configured.' })
+      ])
+    ]));
+  }
+
+  const cb = el('input', { type: 'checkbox', id: 'tosCheck', class: 'tos-checkbox' });
+  cb.checked = state.tosAccepted;
+  cb.addEventListener('change', () => {
+    state.tosAccepted = cb.checked;
+    banner = null;
+    markChanged();
+    const genBtn = document.getElementById('generateBtn');
+    if (genBtn) genBtn.disabled = !stepValid(7);
+  });
+
+  wrap.appendChild(el('label', { class: 'tos-agree', for: 'tosCheck' }, [
+    cb,
+    el('span', { text: termsLabel })
+  ]));
+
+  if (!state.tosAccepted) {
+    wrap.appendChild(el('div', { class: 'field-hint', text: 'You must accept the Terms of Service to generate your configuration link.' }));
+  }
+
+  return wrap;
+}
+
 // ---- payload ----
 function buildPayload() {
   return {
     schema_version: SHARE_SCHEMA_VERSION,
     nickname: state.nickname,
+    subdomain: subdomainValue(),
     plan: state.plan,
     core: state.core,
     minecraft_version: state.version,
-    resources: { ram: state.ram, storage: state.storage },
+    resources: { ram: state.ram },
     domain: state.domain.kind === 'custom'
       ? { kind: 'custom', domain: validateCustomDomainInput(state.domain.domain).value }
       : { kind: 'preset', id: state.domain.id },
-    addons: [...state.addons]
+    addons: [...state.addons],
+    tos_accepted: state.tosAccepted === true
   };
 }
 
 function generate() {
-  if (!stepValid(6)) return;
+  if (!stepValid(7)) return;
   const payload = buildPayload();
   const res = validateConfiguration(payload, catalogData);
   if (res.status !== 'valid') {
@@ -951,10 +1043,10 @@ function renderSummary() {
   let domainText = 'Not selected';
   if (state.domain.kind === 'preset') {
     const p = presetsById()[state.domain.id];
-    domainText = p ? `${p.name}${dnsLabel() ? ' — ' + dnsLabel() + '.' + p.baseDomain : ''}` : 'Not selected';
+    domainText = p ? `${p.name}${subdomainValue() ? ' — ' + subdomainValue() + '.' + p.baseDomain : ''}` : 'Not selected';
   } else if (state.domain.kind === 'custom') {
     const d = validateCustomDomainInput(state.domain.domain);
-    domainText = d.valid && dnsLabel() ? `${dnsLabel()}.${d.value}` : 'Custom domain';
+    domainText = d.valid && subdomainValue() ? `${subdomainValue()}.${d.value}` : 'Custom domain';
   }
 
   const addonText = state.addons.length
@@ -970,7 +1062,6 @@ function renderSummary() {
       row('Core', core ? core.name : null),
       row('Version', version ? (version.label || version.id) : null),
       row('RAM', state.ram ? `${state.ram} ${settings.resources.ram.unit}` : null),
-      row('Storage', state.storage ? `${state.storage} ${settings.resources.storage.unit}` : null),
       row('Domain', domainText),
       row('Add-ons', addonText)
     ]),
@@ -992,28 +1083,41 @@ function renderCompletion() {
   document.getElementById('summaryAside').style.display = 'none';
 
   const breakdown = computePriceBreakdown(generatedPayload, catalogData);
-  const url = buildConfiguratorShareUrl(generatedPayload);
+  const adminUrl = buildAdminUrl(generatedPayload);
+  const configUrl = buildConfiguratorShareUrl(generatedPayload);
   const summaryText = buildSummaryText(generatedPayload, catalogData, breakdown);
-  const domainInfo = resolveDomainInfo(generatedPayload, catalogData, generatedPayload.nickname);
+  const domainInfo = resolveDomainInfo(generatedPayload, catalogData);
 
   const plan = plansById()[generatedPayload.plan];
   const core = coresById()[generatedPayload.core];
   const version = versionsById()[generatedPayload.minecraft_version];
   const addonNames = generatedPayload.addons.map((id) => { const a = addonsById()[id]; return a ? a.name : id; });
 
-  const urlInput = el('input', { class: 'input', readonly: 'readonly', value: url, 'aria-label': 'Configuration link' });
+  const paymentNote = `${generatedPayload.nickname} — ${plan ? plan.name : generatedPayload.plan}${domainInfo.hostname ? ' — ' + domainInfo.hostname : ''}`;
+  const paymentUrl = buildPaymentUrl(settings, breakdown.total, paymentNote);
+  const paymentMessage = (settings.payment && settings.payment.message) || 'Pay only after the admin approved your configuration.';
 
-  const copyLinkBtn = el('button', { class: 'btn btn-accent', onclick: () => doCopy(copyLinkBtn, url) }, [icon('copy'), 'Copy link']);
+  const shareRow = (label, value, btnLabel, btnClass) => {
+    const input = el('input', { class: 'input', readonly: 'readonly', value, 'aria-label': label });
+    const btn = el('button', { class: 'btn ' + btnClass, onclick: () => doCopy(btn, value) }, [icon('copy'), btnLabel]);
+    return el('div', { class: 'share-field' }, [
+      el('div', { class: 'field-label', text: label }),
+      el('div', { class: 'share-box' }, [input, btn])
+    ]);
+  };
+
   const copySummaryBtn = el('button', { class: 'btn btn-glass', onclick: () => doCopy(copySummaryBtn, summaryText) }, [icon('copy'), 'Copy summary']);
   const editBtn = el('button', { class: 'btn btn-glass', onclick: editConfiguration }, [icon('edit'), 'Edit configuration']);
+  const paymentCopyBtn = el('button', { class: 'btn btn-glass', onclick: () => doCopy(paymentCopyBtn, paymentUrl || '') }, [icon('copy'), 'Copy payment link']);
 
   const line = (k, v) => el('div', { class: 'line' }, [el('span', { class: 'k', text: k }), el('span', { class: 'v', text: v })]);
 
   panel.appendChild(el('div', { class: 'completion-panel glass-card' }, [
     el('div', { class: 'completion-icon' }, [icon('check-circle')]),
     el('h2', { text: 'Your configuration is ready' }),
-    el('p', { text: 'Copy the link below and send it to a LANVEX administrator to request your server.' }),
-    el('div', { class: 'share-box' }, [urlInput, copyLinkBtn]),
+    el('p', { text: 'Copy the admin link below and send it to a LANVEX administrator to request your server.' }),
+    shareRow('Admin review link', adminUrl, 'Copy admin link', 'btn-accent'),
+    shareRow('Your configuration link', configUrl, 'Copy link', 'btn-glass'),
     el('div', { class: 'share-actions' }, [copySummaryBtn, editBtn]),
     el('div', { class: 'completion-summary' }, [
       el('h3', { text: 'Summary' }),
@@ -1022,7 +1126,7 @@ function renderCompletion() {
         line('Core', core ? core.name : generatedPayload.core),
         line('Minecraft version', version ? (version.label || version.id) : generatedPayload.minecraft_version),
         line('RAM', `${generatedPayload.resources.ram} ${settings.resources.ram.unit}`),
-        line('Storage', `${generatedPayload.resources.storage} ${settings.resources.storage.unit}`),
+        line('Subdomain', generatedPayload.subdomain || '—'),
         line('Domain', domainInfo.hostname || generatedPayload.domain.id || generatedPayload.domain.domain),
         line('Add-ons', addonNames.length ? addonNames.join(', ') : 'none'),
         el('hr', { class: 'summary-divider' }),
@@ -1040,12 +1144,23 @@ function renderCompletion() {
         el('div', { class: 'notice-text', text: `Add a CNAME record ${domainInfo.hostname} pointing to ${domainInfo.target} at your domain registrar.` })
       ])
     ]) : null,
+    paymentUrl ? el('div', { class: 'payment-section' }, [
+      el('h3', {}, [icon('shield'), 'Payment']),
+      el('p', { class: 'payment-message', text: paymentMessage }),
+      el('div', { class: 'payment-actions' }, [
+        el('a', { class: 'btn btn-accent', href: paymentUrl, target: '_blank', rel: 'noopener noreferrer' }, [
+          icon('external'), `Pay ${fmt(breakdown.total)} via ${(settings.payment && settings.payment.provider) || 'Revolut'}`
+        ]),
+        paymentCopyBtn
+      ])
+    ]) : null,
     el('div', { class: 'instructions' }, [
       el('h3', {}, [icon('send'), 'How to request your server']),
       el('ol', {}, [
-        el('li', { text: 'Copy the configuration link (or the readable summary).' }),
-        el('li', { text: 'Send it to a LANVEX administrator through your existing contact channel.' }),
-        el('li', { text: 'Wait for confirmation that your server is ready.' })
+        el('li', { text: 'Copy the admin review link and the readable summary.' }),
+        el('li', { text: 'Send them to a LANVEX administrator through your existing contact channel.' }),
+        el('li', { text: 'Wait for the administrator to approve your configuration.' }),
+        el('li', { text: 'Pay only after the admin approved your configuration.' })
       ])
     ])
   ]));
@@ -1077,13 +1192,14 @@ function editConfiguration() {
 
 function resetConfiguration() {
   state.nickname = '';
+  state.subdomain = '';
   state.plan = null;
   state.core = null;
   state.version = null;
   state.ram = 0;
-  state.storage = 0;
   state.domain = { kind: null, id: null, domain: '' };
   state.addons = [];
+  state.tosAccepted = false;
   generatedPayload = null;
   banner = null;
   viewMode = 'wizard';
@@ -1096,15 +1212,16 @@ function resetConfiguration() {
 // ---- restore from URL ----
 function applyNormalized(n) {
   state.nickname = n.nickname;
+  state.subdomain = n.subdomain || '';
   state.plan = n.plan;
   state.core = n.core;
   state.version = n.minecraft_version;
   state.ram = n.resources.ram;
-  state.storage = n.resources.storage;
   state.domain = n.domain.kind === 'custom'
     ? { kind: 'custom', id: null, domain: n.domain.domain }
     : { kind: 'preset', id: n.domain.id, domain: '' };
   state.addons = [...n.addons];
+  state.tosAccepted = n.tos_accepted === true;
 }
 
 function restoreFromFragment() {

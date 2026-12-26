@@ -88,16 +88,19 @@ All hosting options are data-driven. Editing a JSON file and refreshing updates 
 | `currency` | `code`, `symbol`, `locale` used to format prices. |
 | `billingPeriod` | Billing unit shown next to prices (e.g. `month`). |
 | `maintenance.enabled` | When `true`, the configurator shows a maintenance notice. |
-| `resources.ram` / `resources.storage` | Global `min`, `max`, `step` and `pricePerExtraStep`. |
+| `resources.ram` | Global RAM `min`, `max`, `step` and `pricePerExtraStep`. |
 | `resources.customSelection` | When `false`, resources are fixed to the plan allocation. |
 | `nickname` | Label, hint, and min/max length for the Minecraft nickname. |
+| `subdomain` | Label, hint and max length for the server subdomain. |
+| `terms` | `url` and `label` for the Terms of Service acceptance step. |
+| `payment` | Payment provider link template (`enabled`, `provider`, `url`, `currency`, `amountInMinorUnits`, `note`, `message`). |
 | `configurator` | Hero title and subtitle. |
 
 > With the sample data, all prices are `0` placeholders. Change any `price` field to start charging.
 
 ### `plans.json`
 
-Each plan has an `id`, `name`, `description`, `price`, `available`, `resources` (included RAM/storage) and `limits` (maximum selectable RAM/storage).
+Each plan has an `id`, `name`, `description`, `price`, `available`, `resources` (included RAM) and `limits` (maximum selectable RAM).
 
 - The included resources are the minimum; customers can upgrade within `limits`.
 - Set `available: false` to hide a plan from new orders.
@@ -111,13 +114,13 @@ Add-ons have an `id`, `name`, `description`, `price` and `available`. Their pric
 
 ### `domains.json`
 
-The domain step builds the server address as `<nickname>.<baseDomain>`.
+The domain step builds the server address as `<subdomain>.<baseDomain>`. The subdomain is a valid DNS label entered by the customer, defaulting to the Minecraft nickname.
 
 - `presets` is a list of domain options. `tier` is `free` or `paid`. Free presets must be priced `0`.
 - `primaryFreeDomainId` points at the free preset used as the CNAME target for custom domains.
 - `custom` controls the paid custom-domain option (`enabled`, `name`, `description`, `price`, `available`).
 
-**Custom domains**: the customer enters a base domain (e.g. `example.com`). The configurator instructs them to create a CNAME record `nickname.example.com` pointing to `nickname.<primaryFreeDomain>`. Set `custom.price` to charge for this option.
+**Custom domains**: the customer enters a base domain (e.g. `example.com`). The configurator instructs them to create a CNAME record `<subdomain>.example.com` pointing to `<subdomain>.<primaryFreeDomain>`. Set `custom.price` to charge for this option.
 
 ### `versions.json`
 
@@ -133,9 +136,11 @@ Add a version to `minecraft` and include its `id` in the `versions` array of eve
 The total is always recomputed from the current JSON files, never from the URL:
 
 1. Plan base price.
-2. Extra RAM and storage above the plan's included allocation, priced per step (`pricePerExtraStep`).
+2. Extra RAM above the plan's included allocation, priced per step (`pricePerExtraStep`).
 3. Domain price (free presets are `0`; paid presets and custom use their configured price).
 4. Sum of selected add-on prices.
+
+A payment link is generated from the configured `payment` template (Revolut by default) with the computed total and a note identifying the request. Customers are told: **"Pay only after the admin approved your configuration."**
 
 ---
 
@@ -144,12 +149,13 @@ The total is always recomputed from the current JSON files, never from the URL:
 1. Enter a Minecraft nickname and choose a plan.
 2. Choose a server core.
 3. Choose a compatible Minecraft version.
-4. Configure RAM and storage.
-5. Choose a server address (free, paid, or custom domain).
+4. Configure RAM.
+5. Choose a subdomain and server address (free, paid, or custom domain).
 6. Select add-ons.
-7. Review, then **Generate configuration link**.
+7. Review, then continue to the Terms of Service step.
+8. Read and accept the Terms of Service, then **Generate configuration link**.
 
-The completion screen shows the full summary, the shareable link, copy buttons, and instructions for sending the request to an administrator.
+The completion screen shows the full summary, the admin review link, the customer link, the payment link, copy buttons, and instructions for sending the request to an administrator.
 
 In-progress configurations are saved to `localStorage` on the customer's device, so a page reload or accidental navigation won't lose their work. The draft is only restored when no `#c=…` link is present, and it is cleared once a configuration is generated.
 
@@ -169,12 +175,14 @@ Canonical payload:
 {
   "schema_version": 1,
   "nickname": "Steve",
+  "subdomain": "steve",
   "plan": "standard",
   "core": "paper",
   "minecraft_version": "1.21.11",
-  "resources": { "ram": 8, "storage": 40 },
+  "resources": { "ram": 8 },
   "domain": { "kind": "preset", "id": "lanvex-free" },
-  "addons": ["backup"]
+  "addons": ["backup"],
+  "tos_accepted": true
 }
 ```
 
@@ -183,6 +191,8 @@ Rules:
 - Prices are never stored in the link and are never trusted if present.
 - Decoding is strict: unexpected fields, malformed JSON, wrong types and invalid values are rejected.
 - Everything is re-validated against the current catalog (plans, cores, versions, domains, add-ons).
+- `subdomain` and `tos_accepted` are optional for backwards compatibility; older links without them still validate (the subdomain falls back to the nickname-derived label).
+- The customer completion screen provides a separate **admin review link** (`admin.html#c=…`) so the administrator can open the request directly.
 - A valid link reopens the customer configurator with all selections restored; the administrator page interprets the same link.
 
 ---
@@ -199,8 +209,8 @@ The administrator page:
 
 - Automatically reads and decodes the `#c=…` fragment (or you can paste a link).
 - Shows validation status — **valid**, **outdated**, or **invalid** — with field-specific messages.
-- Displays the nickname, plan, core, version, resources, domain, add-ons, price breakdown and total.
-- Provides **Copy configuration as JSON**, **Copy readable summary**, and **Open in configurator**.
+- Displays the nickname, subdomain, plan, core, version, RAM, domain, add-ons, Terms acceptance, price breakdown and total.
+- Provides **Copy configuration as JSON**, **Copy readable summary**, **Copy payment link**, and **Open in configurator**.
 
 This page is a manual processing tool. It performs no provisioning or payments. It is not an access-control boundary: anyone with a valid `admin.html#c=…` link can inspect that configuration, which is by design.
 

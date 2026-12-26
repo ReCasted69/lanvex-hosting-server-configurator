@@ -81,6 +81,22 @@ function validateCustomDomainInput(raw) {
   return { valid: true, value };
 }
 
+function validateSubdomain(raw, settings) {
+  const cfg = (settings && settings.subdomain) || {};
+  const max = Number.isInteger(cfg.max) && cfg.max > 0 && cfg.max <= 63 ? cfg.max : 63;
+  const value = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
+  if (!value) return { valid: false, value, message: 'Enter a server subdomain.' };
+  if (value.length > max) return { valid: false, value, message: `Subdomain must be ${max} characters or fewer.` };
+  if (!DNS_LABEL_RE.test(value)) {
+    return {
+      valid: false,
+      value,
+      message: 'Subdomain must start and end with a letter or digit and may contain only letters, digits and hyphens.'
+    };
+  }
+  return { valid: true, value };
+}
+
 function effectiveResourceRange(plan, settings, key) {
   const g = settings.resources[key];
   const min = plan.resources[key];
@@ -97,9 +113,8 @@ function resourceWithinRange(plan, settings, key, value) {
 }
 
 // Resolves display information for a normalized domain selection.
-function resolveDomainInfo(normalized, catalogData, nickname) {
-  const dns = computeDnsLabel(nickname);
-  const label = dns.valid ? dns.label : null;
+function resolveDomainInfo(normalized, catalogData) {
+  const label = normalized.subdomain || null;
   const primary = catalog.primaryFreeDomain(catalogData);
   if (normalized.domain.kind === 'preset') {
     const preset = catalog.domainPresetsById(catalogData)[normalized.domain.id] || null;
@@ -119,7 +134,7 @@ function resolveDomainInfo(normalized, catalogData, nickname) {
 }
 
 const ALLOWED_KEYS = new Set([
-  'schema_version', 'nickname', 'plan', 'core', 'minecraft_version', 'resources', 'domain', 'addons'
+  'schema_version', 'nickname', 'subdomain', 'plan', 'core', 'minecraft_version', 'resources', 'domain', 'addons', 'tos_accepted'
 ]);
 
 // Validates a decoded payload against the current catalog.
@@ -156,14 +171,22 @@ function validateConfiguration(raw, catalogData) {
 
   let resourcesOk = true;
   if (isObj(raw.resources)) {
+    // 'storage' is tolerated (and ignored) so links created before storage was removed still validate.
     const allowed = ['ram', 'storage'];
     for (const key of Object.keys(raw.resources)) {
       if (!allowed.includes(key)) { invalid('resources', `Unexpected resource field "${key}".`); }
     }
     if (!Number.isInteger(raw.resources.ram) || raw.resources.ram < 0) { invalid('resources.ram', 'resources.ram must be a non-negative integer.'); resourcesOk = false; }
-    if (!Number.isInteger(raw.resources.storage) || raw.resources.storage < 0) { invalid('resources.storage', 'resources.storage must be a non-negative integer.'); resourcesOk = false; }
   } else {
-    invalid('resources', 'resources must be an object with ram and storage.'); shapeOk = false; resourcesOk = false;
+    invalid('resources', 'resources must be an object with ram.'); shapeOk = false; resourcesOk = false;
+  }
+
+  if (raw.subdomain !== undefined && typeof raw.subdomain !== 'string') {
+    invalid('subdomain', 'subdomain must be a string.'); shapeOk = false;
+  }
+
+  if (raw.tos_accepted !== undefined && typeof raw.tos_accepted !== 'boolean') {
+    invalid('tos_accepted', 'tos_accepted must be a boolean.'); shapeOk = false;
   }
 
   let domainOk = true;
@@ -224,11 +247,14 @@ function validateConfiguration(raw, catalogData) {
     if (!nick.valid) invalid('nickname', nick.message);
   }
 
+  if (typeof raw.subdomain === 'string') {
+    const s = validateSubdomain(raw.subdomain, settings);
+    if (!s.valid) invalid('subdomain', s.message);
+  }
+
   if (plan && plan.available && resourcesOk) {
     const ramCheck = resourceWithinRange(plan, settings, 'ram', raw.resources.ram);
-    const storageCheck = resourceWithinRange(plan, settings, 'storage', raw.resources.storage);
     if (!ramCheck.valid) invalid('resources.ram', `RAM must be between ${ramCheck.range.min} and ${ramCheck.range.max} GB in steps of ${ramCheck.range.step}.`);
-    if (!storageCheck.valid) invalid('resources.storage', `Storage must be between ${storageCheck.range.min} and ${storageCheck.range.max} GB in steps of ${storageCheck.range.step}.`);
   }
 
   if (domainOk && raw.domain.kind === 'preset') {
@@ -258,17 +284,26 @@ function validateConfiguration(raw, catalogData) {
 
   let normalized = null;
   if (shapeOk && resourcesOk && domainOk) {
+    const nick = validateNickname(raw.nickname, settings);
+    let subdomain = '';
+    if (typeof raw.subdomain === 'string') {
+      subdomain = validateSubdomain(raw.subdomain, settings).value;
+    } else if (nick.valid) {
+      subdomain = computeDnsLabel(raw.nickname).label;
+    }
     normalized = {
       schema_version: SHARE_SCHEMA_VERSION,
-      nickname: validateNickname(raw.nickname, settings).value,
+      nickname: nick.value,
+      subdomain,
       plan: raw.plan,
       core: raw.core,
       minecraft_version: raw.minecraft_version,
-      resources: { ram: raw.resources.ram, storage: raw.resources.storage },
+      resources: { ram: raw.resources.ram },
       domain: raw.domain.kind === 'custom'
         ? { kind: 'custom', domain: validateCustomDomainInput(raw.domain.domain).value }
         : { kind: 'preset', id: raw.domain.id },
-      addons: Array.isArray(raw.addons) ? raw.addons.filter((a) => typeof a === 'string') : []
+      addons: Array.isArray(raw.addons) ? raw.addons.filter((a) => typeof a === 'string') : [],
+      tos_accepted: raw.tos_accepted === true
     };
   }
 
@@ -278,6 +313,7 @@ function validateConfiguration(raw, catalogData) {
 export {
   validateNickname,
   computeDnsLabel,
+  validateSubdomain,
   validateCustomDomainInput,
   effectiveResourceRange,
   resourceWithinRange,

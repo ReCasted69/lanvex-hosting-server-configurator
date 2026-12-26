@@ -62,7 +62,7 @@ function validateSettings(s) {
   }
   if (!isObj(s.resources)) err('resources is required');
   if (typeof s.resources.customSelection !== 'boolean') err('resources.customSelection must be a boolean');
-  for (const key of ['ram', 'storage']) {
+  for (const key of ['ram']) {
     const r = s.resources[key];
     if (!isObj(r)) err(`resources.${key} is required`);
     if (!nonNegInt(r.min) || !nonNegInt(r.max) || !nonNegInt(r.step) || r.step <= 0) {
@@ -85,6 +85,21 @@ function validateSettings(s) {
   }
   if (s.nickname.max > 63) err('nickname.max must not exceed 63 (DNS label limit)');
   if (typeof s.nickname.label !== 'string') err('nickname.label is required');
+  if (isObj(s.subdomain)) {
+    if (typeof s.subdomain.label !== 'string') err('subdomain.label must be a string');
+    if (!nonNegInt(s.subdomain.max) || s.subdomain.max < 1 || s.subdomain.max > 63) err('subdomain.max must be an integer between 1 and 63');
+  }
+  if (isObj(s.terms)) {
+    if (typeof s.terms.url !== 'string' || !s.terms.url) err('terms.url is required when terms is set');
+    if (typeof s.terms.label !== 'string') err('terms.label must be a string');
+  }
+  if (isObj(s.payment)) {
+    if (typeof s.payment.enabled !== 'boolean') err('payment.enabled must be a boolean');
+    if (typeof s.payment.url !== 'string' || !s.payment.url) err('payment.url is required when payment is set');
+    if (s.payment.amountInMinorUnits !== undefined && typeof s.payment.amountInMinorUnits !== 'boolean') {
+      err('payment.amountInMinorUnits must be a boolean');
+    }
+  }
   if (!isObj(s.configurator)) err('configurator is required');
   if (typeof s.configurator.title !== 'string') err('configurator.title is required');
   return s;
@@ -102,13 +117,13 @@ function validatePlans(p) {
     if (typeof plan.name !== 'string') err(`plan "${plan.id}" needs a name`);
     if (!nonNegNum(plan.price)) err(`plan "${plan.id}" price must be >= 0`);
     if (typeof plan.available !== 'boolean') err(`plan "${plan.id}" needs a boolean "available"`);
-    if (!isObj(plan.resources) || !nonNegInt(plan.resources.ram) || !nonNegInt(plan.resources.storage)) {
-      err(`plan "${plan.id}" needs numeric resources.ram and resources.storage`);
+    if (!isObj(plan.resources) || !nonNegInt(plan.resources.ram)) {
+      err(`plan "${plan.id}" needs numeric resources.ram`);
     }
-    if (!isObj(plan.limits) || !nonNegInt(plan.limits.ram) || !nonNegInt(plan.limits.storage)) {
-      err(`plan "${plan.id}" needs numeric limits.ram and limits.storage`);
+    if (!isObj(plan.limits) || !nonNegInt(plan.limits.ram)) {
+      err(`plan "${plan.id}" needs numeric limits.ram`);
     }
-    if (plan.limits.ram < plan.resources.ram || plan.limits.storage < plan.resources.storage) {
+    if (plan.limits.ram < plan.resources.ram) {
       err(`plan "${plan.id}" limits must be >= included resources`);
     }
   }
@@ -190,7 +205,7 @@ function validateVersions(v) {
 function crossValidate(settings, plans) {
   const err = (m) => { throw new Error(`plans.json: ${m}`); };
   for (const plan of plans.plans) {
-    for (const key of ['ram', 'storage']) {
+    for (const key of ['ram']) {
       const g = settings.resources[key];
       const inc = plan.resources[key];
       const lim = plan.limits[key];
