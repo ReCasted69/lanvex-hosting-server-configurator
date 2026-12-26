@@ -1,0 +1,13 @@
+title: LANVEX Hosting — Server Configurator
+description: >-
+  Configure a Minecraft server with LANVEX Hosting — pick a plan, core, version,
+  resources and domain, then send your configuration to an administrator.
+lang: en
+
+# This is a static site; no permalinks or theme needed. The configurator reads
+# its JSON catalog via fetch() at runtime, so keep Jekyll from copying dev files.
+exclude:
+  - package.json
+  - tests/
+  - README.md
+  - .github/

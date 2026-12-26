@@ -49,14 +49,14 @@ Then open `http://localhost:14124/`.
 
 ## Deploying to GitHub Pages
 
+The site is built with **Jekyll** and deployed by the included `.github/workflows/pages.yml` workflow. The workflow builds the site with `jekyll-build-pages`, runs the core tests, and publishes to GitHub Pages on every push to `main`.
+
 1. Push this folder to a GitHub repository.
 2. Go to **Settings → Pages**.
-3. Under *Build and deployment*, choose **Deploy from a branch**, select `main` (or your branch) and the `/ (root)` folder.
-4. Save. Your site is published at `https://<user>.github.io/<repo>/`.
+3. Under *Build and deployment*, choose **Source: GitHub Actions**.
+4. Push to `main` (or run the workflow manually from the *Actions* tab). Your site is published at `https://<user>.github.io/<repo>/`.
 
-All paths are relative, so the configurator works from the repository root or any subpath.
-
-> A `.github/workflows/pages.yml` workflow is included to build and deploy automatically on every push to `main`. If you prefer branch-based deployment, disable it and use **Deploy from a branch** in the Pages settings instead.
+The `_config.yml` file configures Jekyll. There is no `.nojekyll` file, so GitHub's Jekyll pipeline processes the site normally. All asset paths are relative, so the configurator works from the repository root or any subpath.
 
 ---
 
