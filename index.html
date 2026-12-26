@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0a0d18">
+  <meta name="description" content="Configure a Minecraft server with LANVEX Hosting — pick a plan, core, version, resources and domain, then send your configuration to an administrator.">
+  <link rel="canonical" href="./">
+  <link rel="icon" type="image/png" href="https://public.lancsmp.ru/images/lx.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <title>LANVEX Hosting — Server Configurator</title>
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/configurator.css">
+</head>
+<body>
+  <!-- Background -->
+  <div class="bg-fixed">
+    <img src="https://public.lancsmp.ru/images/BG_4.png" alt="" class="bg-image" id="bgImage" width="1024" height="576" decoding="async">
+    <div class="bg-overlay"></div>
+  </div>
+
+  <!-- Navigation -->
+  <nav class="navbar" id="navbar">
+    <div class="nav-inner">
+      <a href="#top" class="nav-logo" aria-label="LANVEX Hosting home">
+        <img src="https://public.lancsmp.ru/images/lx.png" alt="" class="nav-logo-img" width="36" height="36" decoding="async" onerror="this.remove()">
+        <span>
+          <span class="nav-logo-text">LANVEX</span>
+          <span class="nav-logo-sub">Hosting</span>
+        </span>
+      </a>
+      <div class="nav-links">
+        <a href="#configurator" class="nav-link">Configurator</a>
+        <a href="https://www.lanvex.ru" target="_blank" rel="noopener noreferrer" class="nav-link">LANVEX</a>
+        <a href="#configurator" class="nav-cta">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          Start
+        </a>
+      </div>
+      <button class="nav-mobile-btn" id="mobileMenuBtn" aria-label="Toggle menu" aria-expanded="false">
+        <span class="hamburger-box">
+          <span class="hamburger-line"></span>
+          <span class="hamburger-line"></span>
+          <span class="hamburger-line"></span>
+        </span>
+      </button>
+    </div>
+  </nav>
+
+  <div class="mobile-menu-backdrop" id="mobileMenuBackdrop"></div>
+  <div class="mobile-menu" id="mobileMenu">
+    <div class="mobile-menu-header">
+      <a href="#top" class="nav-logo" aria-label="LANVEX Hosting home">
+        <img src="https://public.lancsmp.ru/images/lx.png" alt="" class="nav-logo-img" width="36" height="36" decoding="async" onerror="this.remove()">
+        <span>
+          <span class="nav-logo-text">LANVEX</span>
+          <span class="nav-logo-sub">Hosting</span>
+        </span>
+      </a>
+      <button class="mobile-menu-close" aria-label="Close menu" id="mobileMenuClose">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="mobile-menu-links">
+      <a href="#configurator" class="mobile-link">Configurator</a>
+      <a href="https://www.lanvex.ru" target="_blank" rel="noopener noreferrer" class="mobile-link">LANVEX</a>
+    </div>
+  </div>
+
+  <main class="page page-enter" id="top">
+    <!-- Hero -->
+    <section class="config-hero" id="config-hero">
+      <div class="config-hero-inner">
+        <span class="hero-eyebrow"><span class="dot"></span><span id="hostingName">LANVEX Hosting</span></span>
+        <h1 id="heroTitle">Configure your Minecraft server</h1>
+        <p id="heroSubtitle">Choose a plan, pick your core and version, tune your resources, then send the finished configuration to a LANVEX administrator.</p>
+      </div>
+    </section>
+
+    <!-- Configurator -->
+    <section class="config-section" id="configurator">
+      <div class="config-shell">
+        <div class="config-main">
+          <div class="config-panel glass-card" id="configPanel">
+            <!-- stepper, step content and navigation rendered by JS -->
+          </div>
+        </div>
+        <aside id="summaryAside" aria-label="Configuration summary"></aside>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="footer-inner glass-card">
+      <div class="footer-top">
+        <div class="footer-brand">
+          <img src="https://public.lancsmp.ru/images/lx.png" alt="" class="footer-logo" width="40" height="40" loading="lazy" decoding="async" onerror="this.remove()">
+          <div>
+            <p class="footer-name" id="footerName">LANVEX Hosting</p>
+            <p class="footer-tagline">Minecraft Server Configurator</p>
+          </div>
+        </div>
+        <div class="footer-links">
+          <a href="https://www.lanvex.ru" target="_blank" rel="noopener noreferrer" class="footer-link">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+            LANVEX
+          </a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p id="copyright"></p>
+        <p>Not associated with Mojang or Microsoft.</p>
+      </div>
+    </div>
+  </footer>
+
+  <noscript>
+    <div class="section"><div class="section-inner"><div class="notice notice-error">
+      <div>
+        <div class="notice-title">JavaScript required</div>
+        <div class="notice-text">The server configurator needs JavaScript enabled in your browser to load configuration data and build your server.</div>
+      </div>
+    </div></div></div>
+  </noscript>
+
+  <script type="module" src="assets/js/configurator/app.js"></script>
+</body>
+</html>

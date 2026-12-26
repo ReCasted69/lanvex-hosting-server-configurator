@@ -1,0 +1,11 @@
+{
+  "name": "lanvex-hosting-server-configurator",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Static Minecraft server hosting configurator (no build step).",
+  "scripts": {
+    "test": "node --test tests/core.test.mjs",
+    "serve": "npx --yes serve ."
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "$comment": "Optional add-ons. Price is added to the monthly total. Set available:false to disable an add-on.",
+  "addons": [
+    {
+      "id": "backup",
+      "name": "Automated Backups",
+      "description": "Daily automatic backups with easy restores.",
+      "price": 0,
+      "available": true
+    },
+    {
+      "id": "ddos",
+      "name": "Advanced DDoS Protection",
+      "description": "Always-on network-layer protection for your server.",
+      "price": 0,
+      "available": true
+    },
+    {
+      "id": "modpack",
+      "name": "Modpack Installer",
+      "description": "One-click installation for popular modpacks and server types.",
+      "price": 0,
+      "available": true
+    },
+    {
+      "id": "priority-support",
+      "name": "Priority Support",
+      "description": "Jump the queue with faster response times.",
+      "price": 0,
+      "available": true
+    }
+  ]
+}

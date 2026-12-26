@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0a0d18">
+  <meta name="description" content="LANVEX Hosting — administrator request inspector. Validate and review customer server configurations from a shared link.">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" type="image/png" href="https://public.lancsmp.ru/images/lx.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <title>LANVEX Hosting — Administrator</title>
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/admin.css">
+</head>
+<body>
+  <div class="bg-fixed">
+    <img src="https://public.lancsmp.ru/images/BG_4.png" alt="" class="bg-image" id="bgImage" width="1024" height="576" decoding="async">
+    <div class="bg-overlay"></div>
+  </div>
+
+  <nav class="navbar" id="navbar">
+    <div class="nav-inner">
+      <a href="index.html" class="nav-logo" aria-label="LANVEX Hosting home">
+        <img src="https://public.lancsmp.ru/images/lx.png" alt="" class="nav-logo-img" width="36" height="36" decoding="async" onerror="this.remove()">
+        <span>
+          <span class="nav-logo-text">LANVEX</span>
+          <span class="nav-logo-sub">Administrator</span>
+        </span>
+      </a>
+      <div class="nav-links">
+        <a href="index.html" class="nav-link">Configurator</a>
+        <a href="https://www.lanvex.ru" target="_blank" rel="noopener noreferrer" class="nav-link">LANVEX</a>
+      </div>
+      <button class="nav-mobile-btn" id="mobileMenuBtn" aria-label="Toggle menu" aria-expanded="false">
+        <span class="hamburger-box">
+          <span class="hamburger-line"></span>
+          <span class="hamburger-line"></span>
+          <span class="hamburger-line"></span>
+        </span>
+      </button>
+    </div>
+  </nav>
+
+  <div class="mobile-menu-backdrop" id="mobileMenuBackdrop"></div>
+  <div class="mobile-menu" id="mobileMenu" aria-hidden="true">
+    <div class="mobile-menu-header">
+      <a href="index.html" class="nav-logo" aria-label="LANVEX Hosting home">
+        <img src="https://public.lancsmp.ru/images/lx.png" alt="" class="nav-logo-img" width="36" height="36" decoding="async" onerror="this.remove()">
+        <span>
+          <span class="nav-logo-text">LANVEX</span>
+          <span class="nav-logo-sub">Administrator</span>
+        </span>
+      </a>
+      <button class="mobile-menu-close" aria-label="Close menu" id="mobileMenuClose">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="mobile-menu-links">
+      <a href="index.html" class="mobile-link">Configurator</a>
+      <a href="https://www.lanvex.ru" target="_blank" rel="noopener noreferrer" class="mobile-link">LANVEX</a>
+    </div>
+  </div>
+
+  <main class="page page-enter">
+    <section class="admin-hero">
+      <div class="admin-hero-inner">
+        <span class="admin-badge">Administrator</span>
+        <h1>Hosting request inspector</h1>
+        <p id="adminSubtitle">Open a shared configuration link to review and validate a customer request. Prices are always recalculated from the current configuration files.</p>
+      </div>
+    </section>
+
+    <section class="admin-section">
+      <div class="admin-inner" id="adminContent"><!-- rendered by JS --></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner glass-card">
+      <div class="footer-top">
+        <div class="footer-brand">
+          <img src="https://public.lancsmp.ru/images/lx.png" alt="" class="footer-logo" width="40" height="40" loading="lazy" decoding="async" onerror="this.remove()">
+          <div>
+            <p class="footer-name">LANVEX Hosting</p>
+            <p class="footer-tagline">Administrator request inspector</p>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p id="copyright"></p>
+        <p>Manual processing tool — no automated provisioning.</p>
+      </div>
+    </div>
+  </footer>
+
+  <noscript>
+    <div class="section"><div class="section-inner"><div class="notice notice-error">
+      <div>
+        <div class="notice-title">JavaScript required</div>
+        <div class="notice-text">The administrator interface needs JavaScript enabled to validate configuration links.</div>
+      </div>
+    </div></div></div>
+  </noscript>
+
+  <script type="module" src="assets/js/admin/app.js"></script>
+</body>
+</html>

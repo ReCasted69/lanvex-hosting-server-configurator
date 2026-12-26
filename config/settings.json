@@ -1,0 +1,45 @@
+{
+  "$comment": "LANVEX Hosting Configurator — general settings. Edit freely; the configurator reads this file at runtime.",
+  "schemaVersion": 1,
+  "hostingName": "LANVEX Hosting",
+  "siteName": "LANVEX",
+  "currency": {
+    "code": "RUB",
+    "symbol": "₽",
+    "locale": "en-US"
+  },
+  "billingPeriod": "month",
+  "maintenance": {
+    "enabled": false,
+    "message": "We are performing scheduled maintenance. The configurator will be back shortly."
+  },
+  "resources": {
+    "customSelection": true,
+    "ram": {
+      "label": "RAM",
+      "unit": "GB",
+      "min": 2,
+      "max": 32,
+      "step": 1,
+      "pricePerExtraStep": 0
+    },
+    "storage": {
+      "label": "Storage",
+      "unit": "GB",
+      "min": 20,
+      "max": 200,
+      "step": 10,
+      "pricePerExtraStep": 0
+    }
+  },
+  "nickname": {
+    "label": "Minecraft nickname",
+    "hint": "3–16 characters: letters, digits and underscores. Used to build your server address.",
+    "min": 3,
+    "max": 16
+  },
+  "configurator": {
+    "title": "Configure your Minecraft server",
+    "subtitle": "Choose a plan, pick your core and version, tune your resources, then send the finished configuration to a LANVEX administrator."
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "$comment": "Supported Minecraft versions and server cores. Each core lists the version ids it supports. Order controls display order; the first available, compatible version is suggested.",
+  "minecraft": [
+    { "id": "1.21.11", "label": "1.21.11", "available": true },
+    { "id": "1.21.10", "label": "1.21.10", "available": true },
+    { "id": "1.21.8", "label": "1.21.8", "available": true },
+    { "id": "1.21.4", "label": "1.21.4", "available": true },
+    { "id": "1.20.6", "label": "1.20.6", "available": true }
+  ],
+  "cores": [
+    {
+      "id": "paper",
+      "name": "Paper",
+      "description": "High-performance core with plugin support.",
+      "available": true,
+      "versions": ["1.21.11", "1.21.10", "1.21.8", "1.21.4", "1.20.6"]
+    },
+    {
+      "id": "purpur",
+      "name": "Purpur",
+      "description": "Paper fork with extra configuration and features.",
+      "available": true,
+      "versions": ["1.21.11", "1.21.10", "1.21.8", "1.21.4", "1.20.6"]
+    },
+    {
+      "id": "fabric",
+      "name": "Fabric",
+      "description": "Lightweight, modular core with fast updates.",
+      "available": true,
+      "versions": ["1.21.11", "1.21.10", "1.21.8", "1.21.4", "1.20.6"]
+    },
+    {
+      "id": "forge",
+      "name": "Forge",
+      "description": "Long-standing modded core with broad mod support.",
+      "available": true,
+      "versions": ["1.20.6"]
+    },
+    {
+      "id": "vanilla",
+      "name": "Vanilla",
+      "description": "The unmodified official server jar.",
+      "available": true,
+      "versions": ["1.21.11", "1.21.10", "1.21.8", "1.21.4", "1.20.6"]
+    }
+  ]
+}

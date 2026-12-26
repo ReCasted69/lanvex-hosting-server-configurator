@@ -1,0 +1,42 @@
+{
+  "$comment": "Hosting plans. resources = included baseline; limits = maximum selectable (upgrades only). Set available:false to hide a plan from new orders. The 'custom' plan starts at the global minimums and lets customers build their own server.",
+  "plans": [
+    {
+      "id": "starter",
+      "name": "Starter",
+      "description": "A small, affordable server for friends and light builds.",
+      "price": 0,
+      "available": true,
+      "resources": { "ram": 4, "storage": 20 },
+      "limits": { "ram": 8, "storage": 40 }
+    },
+    {
+      "id": "standard",
+      "name": "Standard",
+      "description": "The balanced choice for most communities and survival worlds.",
+      "price": 0,
+      "available": true,
+      "resources": { "ram": 8, "storage": 40 },
+      "limits": { "ram": 16, "storage": 80 }
+    },
+    {
+      "id": "premium",
+      "name": "Premium",
+      "description": "Extra headroom for larger communities, modpacks and events.",
+      "price": 0,
+      "available": true,
+      "resources": { "ram": 16, "storage": 80 },
+      "limits": { "ram": 32, "storage": 160 }
+    },
+    {
+      "id": "custom",
+      "name": "Custom Server",
+      "description": "Build your own server from scratch within the global resource limits.",
+      "price": 0,
+      "available": true,
+      "custom": true,
+      "resources": { "ram": 2, "storage": 20 },
+      "limits": { "ram": 32, "storage": 200 }
+    }
+  ]
+}

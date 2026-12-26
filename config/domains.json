@@ -1,0 +1,31 @@
+{
+  "$comment": "Server address options. Each preset builds '<nickname>.<baseDomain>'. tier 'free' must be priced 0. primaryFreeDomainId references the free preset used as the CNAME target for custom domains.",
+  "primaryFreeDomainId": "lanvex-free",
+  "presets": [
+    {
+      "id": "lanvex-free",
+      "name": "LANVEX Free",
+      "description": "A free nickname-based address on LANVEX.",
+      "baseDomain": "lanvex.ru",
+      "tier": "free",
+      "price": 0,
+      "available": true
+    },
+    {
+      "id": "lanvex-plus",
+      "name": "LANVEX Plus",
+      "description": "A paid nickname-based address on a premium domain.",
+      "baseDomain": "lancsmp.ru",
+      "tier": "paid",
+      "price": 0,
+      "available": true
+    }
+  ],
+  "custom": {
+    "enabled": true,
+    "name": "Custom domain",
+    "description": "Use your own domain with a CNAME record pointing to your LANVEX nickname address.",
+    "price": 0,
+    "available": true
+  }
+}
