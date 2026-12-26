@@ -5,7 +5,7 @@
       "id": "backup",
       "name": "Automated Backups",
       "description": "Daily automatic backups with easy restores.",
-      "price": 0,
+      "price": 2,
       "available": true
     }
   ]
