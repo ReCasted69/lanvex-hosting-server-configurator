@@ -7,6 +7,20 @@
       "description": "Daily automatic backups with easy restores.",
       "price": 2,
       "available": true
+    },
+    {
+      "id": "bedrock",
+      "name": "Bedrock Support",
+      "description": "Adds support for plugins like Geyser for bedrock players.",
+      "price": 2.5,
+      "available": true
+    }
+    {
+      "id": "voice-chat",
+      "name": "Voice Chat support",
+      "description": "Adds support for plugins like Simple Voice Chat.",
+      "price": 0.5,
+      "available": true
     }
   ]
 }
