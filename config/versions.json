@@ -117,6 +117,15 @@
       ]
     },
     {
+      "id": "velocity",
+      "name": "Velocity",
+      "description": "High-performance proxy.",
+      "available": true,
+      "versions": [
+        "4.4.1"
+      ]
+    },
+    {
       "id": "vanilla",
       "name": "Vanilla",
       "description": "The unmodified official server jar.",
