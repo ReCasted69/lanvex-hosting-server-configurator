@@ -24,7 +24,7 @@
       "name": "Premium",
       "description": "Extra headroom for larger communities, modpacks and events.",
       "price": 7,
-      "available": false,
+      "available": true,
       "resources": { "ram": 16 },
       "limits": { "ram": 20 }
     },
