@@ -34,7 +34,7 @@
       "description": "For Velocity proxies.",
       "price": 2,
       "available": true,
-      "resources": { "ram": 2 },
+      "resources": { "ram": 1 },
       "limits": { "ram": 4 }
     },
     {
