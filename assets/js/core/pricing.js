@@ -20,11 +20,12 @@ function computePriceBreakdown(state, catalogData) {
     for (const key of ['ram']) {
       const range = effectiveResourceRange(plan, settings, key);
       const value = state.resources[key];
-      const extraSteps = (value - plan.resources[key]) / range.step;
+      const diff = Math.round((value - plan.resources[key]) * 1e6) / 1e6;
+      const extraSteps = diff / range.step;
       if (extraSteps > 0 && range.pricePerExtraStep > 0) {
-        const amount = extraSteps * range.pricePerExtraStep;
+        const amount = Math.round(extraSteps * range.pricePerExtraStep * 100) / 100;
         lines.push({
-          label: `Extra ${settings.resources[key].label} (+${value - plan.resources[key]} ${settings.resources[key].unit})`,
+          label: `Extra ${settings.resources[key].label} (+${diff} ${settings.resources[key].unit})`,
           amount
         });
       }
@@ -45,7 +46,7 @@ function computePriceBreakdown(state, catalogData) {
     if (addon && addon.price > 0) lines.push({ label: addon.name, amount: addon.price });
   }
 
-  const total = lines.reduce((sum, l) => sum + l.amount, 0);
+  const total = Math.round(lines.reduce((sum, l) => sum + l.amount, 0) * 100) / 100;
   return { lines, total, computable: true };
 }
 

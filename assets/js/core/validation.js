@@ -106,9 +106,11 @@ function effectiveResourceRange(plan, settings, key) {
 
 function resourceWithinRange(plan, settings, key, value) {
   const range = effectiveResourceRange(plan, settings, key);
-  if (!Number.isInteger(value) || value < 0) return { valid: false, range };
-  if (value < range.min || value > range.max) return { valid: false, range };
-  if ((value - range.min) % range.step !== 0) return { valid: false, range };
+  const EPS = 1e-9;
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) return { valid: false, range };
+  if (value < range.min - EPS || value > range.max + EPS) return { valid: false, range };
+  const steps = (value - range.min) / range.step;
+  if (Math.abs(steps - Math.round(steps)) > 1e-6) return { valid: false, range };
   return { valid: true, range };
 }
 
@@ -176,7 +178,7 @@ function validateConfiguration(raw, catalogData) {
     for (const key of Object.keys(raw.resources)) {
       if (!allowed.includes(key)) { invalid('resources', `Unexpected resource field "${key}".`); }
     }
-    if (!Number.isInteger(raw.resources.ram) || raw.resources.ram < 0) { invalid('resources.ram', 'resources.ram must be a non-negative integer.'); resourcesOk = false; }
+    if (typeof raw.resources.ram !== 'number' || !Number.isFinite(raw.resources.ram) || raw.resources.ram < 0) { invalid('resources.ram', 'resources.ram must be a non-negative number.'); resourcesOk = false; }
   } else {
     invalid('resources', 'resources must be an object with ram.'); shapeOk = false; resourcesOk = false;
   }

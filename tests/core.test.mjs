@@ -187,6 +187,28 @@ test('pricing: totals plan + extra resources + addons', () => {
   assert.equal(breakdown.total, 140);
 });
 
+test('fractional RAM steps: validation and pricing support decimal values', () => {
+  const fracSettings = {
+    ...settings,
+    resources: {
+      customSelection: true,
+      ram: { label: 'RAM', unit: 'GB', min: 1, max: 20, step: 0.5, pricePerExtraStep: 1.5 }
+    }
+  };
+  const fracCatalog = { ...catalogData, settings: fracSettings };
+
+  const valid = validateConfiguration({ ...validPayload(), resources: { ram: 4.5 } }, fracCatalog);
+  assert.equal(valid.status, 'valid');
+
+  const invalid = validateConfiguration({ ...validPayload(), resources: { ram: 4.3 } }, fracCatalog);
+  assert.equal(invalid.status, 'invalid');
+
+  const normalized = { ...validPayload(), resources: { ram: 5 } };
+  const breakdown = computePriceBreakdown(normalized, fracCatalog);
+  // 100 base + 2 steps * 1.5 + 20 addon = 123
+  assert.equal(breakdown.total, 123);
+});
+
 test('payment: builds a Revolut link with amount (minor units) and note', () => {
   const url = buildPaymentUrl(settings, 7, 'Steve — Starter');
   assert.ok(url.startsWith('https://revolut.me/lanvex_studios?'));

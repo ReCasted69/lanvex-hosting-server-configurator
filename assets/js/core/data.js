@@ -65,8 +65,8 @@ function validateSettings(s) {
   for (const key of ['ram']) {
     const r = s.resources[key];
     if (!isObj(r)) err(`resources.${key} is required`);
-    if (!nonNegInt(r.min) || !nonNegInt(r.max) || !nonNegInt(r.step) || r.step <= 0) {
-      err(`resources.${key}.min/max/step must be positive integers`);
+    if (!nonNegNum(r.min) || !nonNegNum(r.max) || !nonNegNum(r.step) || r.step <= 0) {
+      err(`resources.${key}.min/max/step must be numbers with step > 0`);
     }
     if (r.min > r.max) err(`resources.${key}.min must not exceed max`);
     if (!nonNegNum(r.pricePerExtraStep)) err(`resources.${key}.pricePerExtraStep must be a number >= 0`);
@@ -117,10 +117,10 @@ function validatePlans(p) {
     if (typeof plan.name !== 'string') err(`plan "${plan.id}" needs a name`);
     if (!nonNegNum(plan.price)) err(`plan "${plan.id}" price must be >= 0`);
     if (typeof plan.available !== 'boolean') err(`plan "${plan.id}" needs a boolean "available"`);
-    if (!isObj(plan.resources) || !nonNegInt(plan.resources.ram)) {
+    if (!isObj(plan.resources) || !nonNegNum(plan.resources.ram)) {
       err(`plan "${plan.id}" needs numeric resources.ram`);
     }
-    if (!isObj(plan.limits) || !nonNegInt(plan.limits.ram)) {
+    if (!isObj(plan.limits) || !nonNegNum(plan.limits.ram)) {
       err(`plan "${plan.id}" needs numeric limits.ram`);
     }
     if (plan.limits.ram < plan.resources.ram) {

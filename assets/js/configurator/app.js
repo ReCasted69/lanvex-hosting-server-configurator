@@ -79,7 +79,7 @@ function clampResource(key, val) {
   if (v > r.max) v = r.max;
   const steps = Math.round((v - r.min) / r.step);
   v = r.min + steps * r.step;
-  state[key] = v;
+  state[key] = Math.round(v * 1e6) / 1e6;
 }
 
 function clearHash() {
@@ -124,7 +124,7 @@ function sanitizeDraft(raw) {
   }
   const plan = planObj();
   state.ram = plan ? plan.resources.ram : 0;
-  if (plan && Number.isInteger(d.ram)) { state.ram = d.ram; clampResource('ram', d.ram); }
+  if (plan && typeof d.ram === 'number' && Number.isFinite(d.ram)) { state.ram = d.ram; clampResource('ram', d.ram); }
   state.subdomain = typeof d.subdomain === 'string' ? d.subdomain : '';
   state.domain = { kind: null, id: null, domain: '' };
   if (d.domain && d.domain.kind === 'preset') {
@@ -580,7 +580,7 @@ function buildResourceBlock(key) {
   const value = state[key];
   const included = plan.resources[key];
   const extraSteps = (value - included) / r.step;
-  const extraCost = extraSteps * r.pricePerExtraStep;
+  const extraCost = Math.round(extraSteps * r.pricePerExtraStep * 100) / 100;
 
   const iconName = key === 'ram' ? 'memory' : 'hard-drive';
 
@@ -611,7 +611,7 @@ function buildResourceBlock(key) {
   function refresh() {
     valueNum.textContent = String(state[key]);
     const es = (state[key] - included) / r.step;
-    const ec = es * r.pricePerExtraStep;
+    const ec = Math.round(es * r.pricePerExtraStep * 100) / 100;
     extraEl.textContent = ec > 0 ? `+${fmt(ec)} ${formatPeriod(settings)}` : (es > 0 ? 'included in upgrade' : 'included');
     minus.disabled = state[key] <= r.min;
     plus.disabled = state[key] >= r.max;
