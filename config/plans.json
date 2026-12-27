@@ -8,7 +8,7 @@
       "price": 2,
       "available": true,
       "resources": { "ram": 4 },
-      "limits": { "ram": 4 }
+      "limits": { "ram": 6 }
     },
     {
       "id": "standard",
@@ -17,26 +17,26 @@
       "price": 5,
       "available": true,
       "resources": { "ram": 6 },
-      "limits": { "ram": 6 }
+      "limits": { "ram": 10 }
     },
     {
       "id": "premium",
       "name": "Premium",
       "description": "Extra headroom for larger communities, modpacks and events.",
       "price": 7,
-      "available": true,
+      "available": false,
       "resources": { "ram": 16 },
-      "limits": { "ram": 16 }
+      "limits": { "ram": 20 }
     },
     {
       "id": "custom",
       "name": "Custom Server",
       "description": "Build your own server from scratch within the global resource limits.",
-      "price": 3,
-      "available": true,
+      "price": 1,
+      "available": ,
       "custom": true,
-      "resources": { "ram": 2 },
-      "limits": { "ram": 16 }
+      "resources": { "ram": 1 },
+      "limits": { "ram": 20 }
     }
   ]
 }
