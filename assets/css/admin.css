@@ -31,6 +31,23 @@
   margin-bottom: 1.25rem;
 }
 
+/* Card titles */
+.summary-title {
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: 1.1rem;
+  margin-bottom: 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.summary-title svg {
+  width: 20px;
+  height: 20px;
+  color: var(--blue);
+  flex-shrink: 0;
+}
+
 /* Status banner */
 .status-banner {
   display: flex;

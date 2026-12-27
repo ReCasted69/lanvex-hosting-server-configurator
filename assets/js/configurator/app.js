@@ -1016,9 +1016,7 @@ function generate() {
     return;
   }
   generatedPayload = res.normalized;
-  const url = buildConfiguratorShareUrl(res.normalized);
-  history.replaceState(null, '', url);
-  clearDraft();
+  saveDraft();
   viewMode = 'completion';
   render();
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1110,6 +1108,27 @@ function renderCompletion() {
   const editBtn = el('button', { class: 'btn btn-glass', onclick: editConfiguration }, [icon('edit'), 'Edit configuration']);
   const paymentCopyBtn = el('button', { class: 'btn btn-glass', onclick: () => doCopy(paymentCopyBtn, paymentUrl || '') }, [icon('copy'), 'Copy payment link']);
 
+  const shareMessage = `${settings.hostingName} — my server request: ${plan ? plan.name : generatedPayload.plan} plan, ${generatedPayload.resources.ram} ${settings.resources.ram.unit} RAM${domainInfo.hostname ? `, ${domainInfo.hostname}` : ''}.`;
+  const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(shareMessage + '\n' + adminUrl)}`;
+  const telegramUrl = `https://t.me/share/url?url=${encodeURIComponent(adminUrl)}&text=${encodeURIComponent(shareMessage)}`;
+  const mailtoUrl = `mailto:?subject=${encodeURIComponent(settings.hostingName + ' server request')}&body=${encodeURIComponent(shareMessage + '\n\n' + adminUrl)}`;
+  const discordMessage = `${shareMessage}\n${adminUrl}`;
+  const discordBtn = el('button', { type: 'button', class: 'btn btn-glass btn-sm', onclick: () => doCopy(discordBtn, discordMessage) }, [icon('message-square'), 'Discord']);
+  const shareButtons = [
+    el('a', { class: 'btn btn-glass btn-sm', href: whatsappUrl, target: '_blank', rel: 'noopener noreferrer' }, [icon('message-circle'), 'WhatsApp']),
+    el('a', { class: 'btn btn-glass btn-sm', href: telegramUrl, target: '_blank', rel: 'noopener noreferrer' }, [icon('send'), 'Telegram']),
+    discordBtn,
+    el('a', { class: 'btn btn-glass btn-sm', href: mailtoUrl }, [icon('mail'), 'Email'])
+  ];
+  if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+    const nativeShareBtn = el('button', {
+      type: 'button',
+      class: 'btn btn-glass btn-sm',
+      onclick: () => { navigator.share({ title: settings.hostingName, text: shareMessage, url: adminUrl }).catch(() => {}); }
+    }, [icon('share'), 'Share…']);
+    shareButtons.push(nativeShareBtn);
+  }
+
   const line = (k, v) => el('div', { class: 'line' }, [el('span', { class: 'k', text: k }), el('span', { class: 'v', text: v })]);
 
   panel.appendChild(el('div', { class: 'completion-panel glass-card' }, [
@@ -1154,6 +1173,11 @@ function renderCompletion() {
         paymentCopyBtn
       ])
     ]) : null,
+    el('div', { class: 'share-section' }, [
+      el('h3', {}, [icon('share'), 'Share via messenger']),
+      el('p', { class: 'payment-message', text: 'Send your request to the administrator or share it with your community.' }),
+      el('div', { class: 'share-buttons' }, shareButtons)
+    ]),
     el('div', { class: 'instructions' }, [
       el('h3', {}, [icon('send'), 'How to request your server']),
       el('ol', {}, [
@@ -1230,12 +1254,14 @@ function restoreFromFragment() {
   const dec = decodeConfiguration(encoded);
   if (!dec.ok) {
     banner = { type: 'error', title: 'Invalid configuration link', text: dec.error };
+    clearHash();
     return;
   }
   const res = validateConfiguration(dec.payload, catalogData);
   if (res.status === 'valid') {
     applyNormalized(res.normalized);
-    clearDraft();
+    clearHash();
+    saveDraft();
     currentStep = 6;
     banner = { type: 'success', title: 'Configuration restored', text: 'This configuration was loaded from a shared link. You can review it or edit any step.' };
   } else {
@@ -1245,6 +1271,7 @@ function restoreFromFragment() {
       text: 'The shared link could not be applied. Please start a new configuration.',
       lines: res.errors.map((e) => e.message)
     };
+    clearHash();
   }
 }
 

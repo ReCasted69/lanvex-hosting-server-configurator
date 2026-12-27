@@ -194,6 +194,9 @@ Rules:
 - `subdomain` and `tos_accepted` are optional for backwards compatibility; older links without them still validate (the subdomain falls back to the nickname-derived label).
 - The customer completion screen provides a separate **admin review link** (`admin.html#c=…`) so the administrator can open the request directly.
 - A valid link reopens the customer configurator with all selections restored; the administrator page interprets the same link.
+- The configurator does not write `#c=…` or anchor hashes into the browser address bar; links are generated for copying/sharing instead, and in-page anchor clicks scroll without changing the URL.
+- `index.html` includes Open Graph and Twitter Card meta tags so links render rich previews in Discord, WhatsApp, Telegram and other messengers.
+- The completion screen offers share buttons for WhatsApp, Telegram, Discord (copy), Email and the native share sheet when available.
 
 ---
 
