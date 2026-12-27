@@ -32,7 +32,7 @@
       "id": "proxy",
       "name": "Proxy",
       "description": "For Velocity proxies.",
-      "price": 2,
+      "price": 1.5,
       "available": true,
       "resources": { "ram": 1 },
       "limits": { "ram": 4 }
