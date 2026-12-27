@@ -33,7 +33,7 @@
       "name": "Custom Server",
       "description": "Build your own server from scratch within the global resource limits.",
       "price": 1,
-      "available": ,
+      "available": false,
       "custom": true,
       "resources": { "ram": 1 },
       "limits": { "ram": 20 }
