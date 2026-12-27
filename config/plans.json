@@ -23,10 +23,19 @@
       "id": "premium",
       "name": "Premium",
       "description": "Extra headroom for larger communities, modpacks and events.",
-      "price": 7,
+      "price": 10,
       "available": true,
       "resources": { "ram": 16 },
       "limits": { "ram": 20 }
+    },
+    {
+      "id": "proxy",
+      "name": "Proxy",
+      "description": "For Velocity proxies.",
+      "price": 2,
+      "available": true,
+      "resources": { "ram": 2 },
+      "limits": { "ram": 4 }
     },
     {
       "id": "custom",
