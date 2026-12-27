@@ -5,7 +5,7 @@ import {
   buildConfiguratorShareUrl, buildAdminUrl
 } from '../core/codec.js';
 import {
-  validateNickname, computeDnsLabel, validateSubdomain, validateCustomDomainInput,
+  validateNickname, validateSubdomain, validateCustomDomainInput,
   effectiveResourceRange, resourceWithinRange, validateConfiguration,
   resolveDomainInfo
 } from '../core/validation.js';
@@ -59,14 +59,10 @@ const versionObj = () => (state.version ? versionsById()[state.version] : null);
 
 const fmt = (n) => formatPrice(n, settings);
 const nickCheck = () => validateNickname(state.nickname, settings);
-const dnsLabel = () => {
-  const d = computeDnsLabel(state.nickname);
-  return d.valid ? d.label : '';
-};
-// The effective subdomain: a user-entered valid value, else the nickname-derived label.
+// The effective subdomain: a valid user-entered value, independent of the nickname.
 const subdomainValue = () => {
   const s = validateSubdomain(state.subdomain, settings);
-  return s.valid ? s.value : dnsLabel();
+  return s.valid ? s.value : '';
 };
 
 // ---- helpers ----
@@ -179,7 +175,7 @@ function stepValid(i) {
       if (!p || !p.available) return false;
       return resourceWithinRange(p, settings, 'ram', state.ram).valid;
     }
-    case 4: return domainValid();
+    case 4: return validateSubdomain(state.subdomain, settings).valid && domainValid();
     case 5: return state.addons.every((id) => addonsById()[id] && addonsById()[id].available);
     case 6: return [0, 1, 2, 3, 4, 5].every(stepValid);
     case 7: return stepValid(6) && state.tosAccepted;
@@ -647,7 +643,7 @@ function buildSubdomainField() {
     class: 'input' + (showErr ? ' has-error' : ''),
     id: 'subdomainInput',
     type: 'text',
-    placeholder: dnsLabel() || 'your-server',
+    placeholder: 'your-server',
     value: state.subdomain,
     spellcheck: 'false',
     autocomplete: 'off',
@@ -749,13 +745,14 @@ function stepDomain() {
 }
 
 function buildCustomDomainInput() {
-  const check = validateCustomDomainInput(state.domain.domain);
-  const showErr = state.domain.domain !== '' && !check.valid;
+  const rawDomain = typeof state.domain.domain === 'string' ? state.domain.domain : '';
+  const check = validateCustomDomainInput(rawDomain);
+  const showErr = rawDomain !== '' && !check.valid;
   const label = subdomainValue();
   const primary = catalog.primaryFreeDomain(catalogData);
 
   const previewText = (c) => {
-    const target = (c && c.valid) ? c.value : state.domain.domain.toLowerCase();
+    const target = (c && c.valid) ? c.value : rawDomain.toLowerCase();
     if (label && primary && target) return `CNAME ${label}.${target} -> ${label}.${primary.baseDomain}`;
     return '';
   };
@@ -768,7 +765,7 @@ function buildCustomDomainInput() {
     id: 'customDomainInput',
     type: 'text',
     placeholder: 'example.com',
-    value: state.domain.domain,
+    value: rawDomain,
     spellcheck: 'false',
     'aria-label': 'Custom domain'
   });
@@ -816,7 +813,7 @@ function selectDomainPreset(id) {
   const preset = presetsById()[id];
   if (!preset || !preset.available) return;
   banner = null;
-  state.domain = { kind: 'preset', id };
+  state.domain = { kind: 'preset', id, domain: typeof state.domain.domain === 'string' ? state.domain.domain : '' };
   markChanged();
   render();
 }
@@ -825,7 +822,7 @@ function selectCustomDomain() {
   const custom = catalogData.domains.custom;
   if (!custom.enabled || !custom.available) return;
   banner = null;
-  state.domain = { kind: 'custom', id: null, domain: state.domain.domain };
+  state.domain = { kind: 'custom', id: null, domain: typeof state.domain.domain === 'string' ? state.domain.domain : '' };
   markChanged();
   render();
 }

@@ -100,12 +100,29 @@ test('codec: extracts the c= fragment from hashes and full URLs', () => {
   assert.equal(extractEncoded('#nope'), '');
 });
 
-test('nickname: uses settings min/max and validates the DNS label', () => {
+test('nickname: uses settings min/max and is independent of the subdomain', () => {
   assert.equal(validateNickname('Steve', settings).valid, true);
   assert.equal(validateNickname('  Steve  ', settings).value, 'Steve');
+  assert.equal(validateNickname('ReCasted_', settings).valid, true);
+  assert.equal(validateNickname('_bad', settings).valid, true);
   assert.equal(validateNickname('ab', settings).valid, false);
-  assert.equal(validateNickname('_bad', settings).valid, false);
+  assert.equal(validateNickname('bad-name', settings).valid, false);
   assert.equal(validateNickname('toolongnickname', { ...settings, nickname: { min: 3, max: 6 } }).valid, false);
+});
+
+test('validation: underscore nickname is valid with an explicit subdomain', () => {
+  const payload = { ...validPayload(), nickname: 'ReCasted_', subdomain: 'my-server' };
+  const res = validateConfiguration(payload, catalogData);
+  assert.equal(res.status, 'valid');
+  assert.equal(res.normalized.nickname, 'ReCasted_');
+  assert.equal(res.normalized.subdomain, 'my-server');
+});
+
+test('validation: legacy payload without subdomain is invalid when nickname is not DNS-safe', () => {
+  const payload = { ...validPayload(), nickname: 'ReCasted_' };
+  delete payload.subdomain;
+  const res = validateConfiguration(payload, catalogData);
+  assert.equal(res.status, 'invalid');
 });
 
 test('subdomain: accepts any valid DNS label and rejects invalid names', () => {

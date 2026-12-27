@@ -52,11 +52,7 @@ function validateNickname(raw, settings) {
       message: `Nickname must be ${min}–${max} characters long.`
     };
   }
-  const dns = computeDnsLabel(value);
-  if (!dns.valid) {
-    return { valid: false, value, message: dns.message };
-  }
-  return { valid: true, value, label: dns.label };
+  return { valid: true, value };
 }
 
 function validateCustomDomainInput(raw) {
@@ -252,6 +248,10 @@ function validateConfiguration(raw, catalogData) {
   if (typeof raw.subdomain === 'string') {
     const s = validateSubdomain(raw.subdomain, settings);
     if (!s.valid) invalid('subdomain', s.message);
+  } else if (raw.subdomain === undefined) {
+    // Legacy links without a subdomain still work when the nickname forms a valid DNS label.
+    const dns = typeof raw.nickname === 'string' ? computeDnsLabel(raw.nickname) : { valid: false };
+    if (!dns.valid) invalid('subdomain', 'subdomain is required.');
   }
 
   if (plan && plan.available && resourcesOk) {
@@ -290,8 +290,9 @@ function validateConfiguration(raw, catalogData) {
     let subdomain = '';
     if (typeof raw.subdomain === 'string') {
       subdomain = validateSubdomain(raw.subdomain, settings).value;
-    } else if (nick.valid) {
-      subdomain = computeDnsLabel(raw.nickname).label;
+    } else {
+      const dns = computeDnsLabel(raw.nickname);
+      subdomain = dns.valid ? dns.label : '';
     }
     normalized = {
       schema_version: SHARE_SCHEMA_VERSION,

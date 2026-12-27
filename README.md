@@ -114,7 +114,7 @@ Add-ons have an `id`, `name`, `description`, `price` and `available`. Their pric
 
 ### `domains.json`
 
-The domain step builds the server address as `<subdomain>.<baseDomain>`. The subdomain is a valid DNS label entered by the customer, defaulting to the Minecraft nickname.
+The domain step builds the server address as `<subdomain>.<baseDomain>`. The subdomain is a valid DNS label entered by the customer and is independent of the Minecraft nickname.
 
 - `presets` is a list of domain options. `tier` is `free` or `paid`. Free presets must be priced `0`.
 - `primaryFreeDomainId` points at the free preset used as the CNAME target for custom domains.
@@ -191,7 +191,7 @@ Rules:
 - Prices are never stored in the link and are never trusted if present.
 - Decoding is strict: unexpected fields, malformed JSON, wrong types and invalid values are rejected.
 - Everything is re-validated against the current catalog (plans, cores, versions, domains, add-ons).
-- `subdomain` and `tos_accepted` are optional for backwards compatibility; older links without them still validate (the subdomain falls back to the nickname-derived label).
+- `subdomain` and `tos_accepted` are optional for backwards compatibility; older links without a subdomain still validate when the nickname forms a valid DNS label (the legacy subdomain falls back to the nickname-derived label).
 - The customer completion screen provides a separate **admin review link** (`admin.html#c=…`) so the administrator can open the request directly.
 - A valid link reopens the customer configurator with all selections restored; the administrator page interprets the same link.
 - The configurator does not write `#c=…` or anchor hashes into the browser address bar; links are generated for copying/sharing instead, and in-page anchor clicks scroll without changing the URL.
