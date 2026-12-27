@@ -5,7 +5,7 @@
     {
       "id": "lanvex-free",
       "name": "LANVEX Free",
-      "description": "A free nickname-based address on LANVEX.",
+      "description": "A free address on LANVEX.",
       "baseDomain": "lancsmp.ru",
       "tier": "free",
       "price": 0,
@@ -14,7 +14,7 @@
     {
       "id": "lanvex-plus",
       "name": "LANVEX Plus",
-      "description": "A paid nickname-based address on a premium domain.",
+      "description": "A paid address on a premium domain.",
       "baseDomain": "lanvex.ru",
       "tier": "paid",
       "price": 1,
